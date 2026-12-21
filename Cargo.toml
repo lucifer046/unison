@@ -1,6 +1,6 @@
 [package]
 name = "unison"
-version = "0.4.0"
+version = "0.4.1"
 edition = "2024"
 description = "Play your computer's audio on several output devices at once"
 license = "MIT"

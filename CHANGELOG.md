@@ -5,10 +5,21 @@ Everything that has changed in Unison, newest first.
 - Download: [latest release](https://github.com/lucifer046/unison/releases/latest)
 - Website: [lucifer046.github.io/unison](https://lucifer046.github.io/unison/)
 
+## Unison 0.4.1: 22 December 2026
+
+**Fixed**
+- Pressing Pause or closing the window could freeze the app for up to 1.5 seconds while it was
+  retrying a sound device that wouldn't open.
+- A crash while saving could lose your settings. The old settings now stay safe until the new
+  ones are fully written.
+
 ## Website and project: 22 December 2026
 
 ### Website
 
+- **Redesigned the For developers section:** it now shows how sound travels through the app, drawn
+  to scale, with the build commands and project links in the same panel.
+- **Sample devices** in the app screenshots now have made-up names.
 - **Launched the website** on GitHub Pages, from the `docs/` folder. It is plain HTML, CSS and
   JavaScript with no build step, in dark and light themes, for phones up to desktops.
 - **Live demo at the top:** switch devices on and off and watch their sound waves fall into step.

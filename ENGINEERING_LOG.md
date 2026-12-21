@@ -18,9 +18,9 @@ true, correct it. The code wins over this file.
 
 ## Current state (22 December 2026)
 
-- **App:** 0.4.0, Rust + Slint. Complete on Windows. Linux and macOS have no audio backend yet:
+- **App:** 0.4.1, Rust + Slint. Complete on Windows. Linux and macOS have no audio backend yet:
   `default_backend()` returns an error there.
-- **Release:** `v0.4.0` on GitHub with `unison.exe` (unsigned, statically linked C runtime).
+- **Release:** `v0.4.1` on GitHub with `unison.exe` (unsigned, statically linked C runtime).
 - **Website:** `docs/`, served by GitHub Pages from `main`. A push to `main` publishes it.
 - **Next:** `src/backend/linux.rs`, then macOS. See "Starting points" at the end.
 
@@ -32,6 +32,7 @@ true, correct it. The code wins over this file.
 | Multi Audio 0.2.0 | `cd8931a` | Python + PySide6 rebuild. Any number of outputs. |
 | Unison 0.4.0 | `d72f662` | Rust + Slint rewrite, renamed. Tag `v0.4.0` is `5969203`. |
 | Website, release, docs | `9a427fd` onwards | `docs/`, changelog, agent files. |
+| Unison 0.4.1 | tag `v0.4.1` | Fixes U7 and U8. |
 
 Old code is readable with `git show <commit>:<path>`, for example
 `git show cd8931a:multiaudio/engine.py`.
@@ -124,6 +125,21 @@ Old code is readable with `git show <commit>:<path>`, for example
   type. `classify()` trusts registry facts first, then the device id, then the name.
 - **Guard:** table-driven unit tests in `src/devices.rs`.
 
+### U7. Pause or closing could freeze the window for up to 1.5 s
+- **Cause:** `Engine::stop()` waits for the capture thread on the UI thread, and that thread slept
+  through its whole 1.5 s retry delay when the source could not be opened (measured: 1.495 s).
+- **Fix:** both capture delays and the sink retry use `pause_unless_stopped`, which checks the
+  stop flag every 50 ms. Never use a plain long `sleep` in a thread the UI waits for.
+- **Guard:** `stop_is_quick_while_capture_is_retrying` in `src/engine.rs`.
+
+### U8. A crash while saving could lose all settings
+- **Cause:** the settings file was overwritten in place, and an unreadable file falls back to
+  defaults. A reader running alongside the saves caught incomplete files.
+- **Fix:** `write_atomic` in `src/gui/store.rs` writes `settings.json.tmp`, flushes it to disk,
+  then renames it over the old file.
+- **Guard:** `settings_file_is_never_half_written` and
+  `settings_round_trip_and_leave_no_temporary_file`.
+
 ## Bugs fixed: release and website
 
 | # | Problem | Cause | Fix |
@@ -162,16 +178,6 @@ Confirmed:
 - No Linux or macOS audio backend.
 - The exe is unsigned, so SmartScreen warns people.
 - The exe has no version information in its file properties.
-- The published 0.4.0 exe was checked by opening it, listing devices and running the unit tests.
-  The full hardware tests were **not** run on that statically linked build.
-
-Found by reading the code, not yet reproduced:
-
-- `Engine::stop()` and `remove_output()` wait for their threads on the UI thread. If capture is
-  in its 1.5 s retry sleep, pressing Pause could freeze the window for up to that long. The sink
-  retry already sleeps in 50 ms steps; the capture retry could do the same.
-- The settings file is written in place. A crash during the write could lose the settings, since
-  an unreadable file falls back to defaults. Writing to a temporary file and renaming would fix it.
 
 ## Working on this repo: traps
 

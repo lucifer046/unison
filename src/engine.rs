@@ -236,11 +236,18 @@ fn sink_thread(
             Err(e) => fail(&stats, &dev, e),
         }
         // back off before retrying (device unplugged, format refused, ...)
-        let mut waited = Duration::ZERO;
-        while !stop.load(Relaxed) && waited < RETRY {
-            std::thread::sleep(Duration::from_millis(50));
-            waited += Duration::from_millis(50);
-        }
+        pause_unless_stopped(&stop, RETRY);
+    }
+}
+
+/// Sleep for `total`, but return within ~50 ms once `stop` is set: whoever stops the
+/// engine (the UI thread) waits for these threads to finish.
+fn pause_unless_stopped(stop: &AtomicBool, total: Duration) {
+    let step = Duration::from_millis(50);
+    let mut waited = Duration::ZERO;
+    while !stop.load(Relaxed) && waited < total {
+        std::thread::sleep(step);
+        waited += step;
     }
 }
 
@@ -495,7 +502,7 @@ fn capture_thread(backend: Arc<dyn Backend>, shared: Arc<Shared>) {
             Err(e) => {
                 log::warn!("capture from {source} failed: {e:#}");
                 *shared.capture_error.lock().unwrap() = Some(short_error(&e));
-                std::thread::sleep(RETRY);
+                pause_unless_stopped(&shared.stop, RETRY);
                 continue;
             }
         };
@@ -505,7 +512,7 @@ fn capture_thread(backend: Arc<dyn Backend>, shared: Arc<Shared>) {
             if let Err(e) = stream.read(&mut buf, 100) {
                 log::warn!("capture read failed: {e:#}");
                 *shared.capture_error.lock().unwrap() = Some(short_error(&e));
-                std::thread::sleep(Duration::from_millis(300));
+                pause_unless_stopped(&shared.stop, Duration::from_millis(300));
                 break; // reopen
             }
             let lv = if buf.is_empty() {
@@ -564,4 +571,47 @@ pub fn play_test_tone(backend: Arc<dyn Backend>, devices: &[DeviceInfo]) -> Vec<
 pub fn short_error(e: &anyhow::Error) -> String {
     let s = format!("{e:#}");
     s.lines().next().unwrap_or("error").chars().take(160).collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::backend::{CaptureStream, VolumeControl};
+    use std::time::Instant;
+
+    /// A sound card whose capture never opens.
+    struct BrokenCapture;
+
+    impl Backend for BrokenCapture {
+        fn list_outputs(&self) -> anyhow::Result<Vec<DeviceInfo>> {
+            Ok(Vec::new())
+        }
+        fn open_capture(&self, _: &str) -> anyhow::Result<Box<dyn CaptureStream>> {
+            anyhow::bail!("device unplugged")
+        }
+        fn open_render(&self, _: &str, _: f64) -> anyhow::Result<Box<dyn RenderStream>> {
+            anyhow::bail!("device unplugged")
+        }
+        fn volume_control(&self, _: &str) -> Option<Box<dyn VolumeControl>> {
+            None
+        }
+        fn thread_init(&self) {}
+        fn supports_loopback(&self) -> bool {
+            true
+        }
+    }
+
+    #[test]
+    fn stop_is_quick_while_capture_is_retrying() {
+        let engine = Engine::new(Arc::new(BrokenCapture), EngineConfig::default());
+        engine.start("source");
+        let t = Instant::now();
+        while engine.capture_error().is_none() {
+            assert!(t.elapsed() < Duration::from_secs(5), "capture never reported its error");
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        let t = Instant::now();
+        engine.stop(); // the UI thread waits here when the user presses Pause
+        assert!(t.elapsed() < Duration::from_millis(500), "stop took {:?}", t.elapsed());
+    }
 }

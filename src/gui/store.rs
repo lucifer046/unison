@@ -3,7 +3,8 @@
 
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
-use std::path::PathBuf;
+use std::io::Write;
+use std::path::{Path, PathBuf};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct SavedOutput {
@@ -97,11 +98,94 @@ impl Store {
         }
         match serde_json::to_string_pretty(&self.data) {
             Ok(s) => {
-                if let Err(e) = std::fs::write(path, s) {
+                if let Err(e) = write_atomic(path, s.as_bytes()) {
                     log::warn!("could not save settings to {}: {e}", path.display());
                 }
             }
             Err(e) => log::warn!("could not encode settings: {e}"),
         }
+    }
+}
+
+/// Write a temporary file next to `path`, then swap it in, so a crash at any moment
+/// leaves either the old settings or the new ones, never half a file.
+fn write_atomic(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
+    let tmp = path.with_extension("json.tmp");
+    let result = (|| {
+        let mut file = std::fs::File::create(&tmp)?;
+        file.write_all(bytes)?;
+        file.sync_all()?; // on disk before it replaces the old file
+        drop(file);
+        std::fs::rename(&tmp, path)
+    })();
+    if result.is_err() {
+        let _ = std::fs::remove_file(&tmp);
+    }
+    result
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::sync::atomic::{AtomicBool, Ordering};
+
+    fn temp_dir(name: &str) -> PathBuf {
+        let dir = std::env::temp_dir().join(format!("unison-test-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        dir
+    }
+
+    fn filled(path: PathBuf) -> Store {
+        let mut s = Store::open(path);
+        for i in 0..200 {
+            let out = SavedOutput {
+                enabled: true,
+                volume: 0.5,
+                delay_ms: i,
+            };
+            s.set_output(&format!("device-{i}"), out);
+        }
+        s
+    }
+
+    #[test]
+    fn settings_round_trip_and_leave_no_temporary_file() {
+        let dir = temp_dir("round-trip");
+        let path = dir.join("settings.json");
+        let mut s = filled(path.clone());
+        s.save();
+        s.save(); // replacing an existing file works too
+        assert_eq!(Store::open(path).output("device-120").delay_ms, 120);
+        assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 1);
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    /// Whatever moment the app dies at, the file on disk must be complete.
+    #[test]
+    fn settings_file_is_never_half_written() {
+        let dir = temp_dir("atomic");
+        let path = dir.join("settings.json");
+        let mut s = filled(path.clone());
+        s.save();
+        let done = AtomicBool::new(false);
+        std::thread::scope(|scope| {
+            let reader = scope.spawn(|| {
+                let mut broken = 0;
+                while !done.load(Ordering::Relaxed) {
+                    if let Ok(text) = std::fs::read_to_string(&path)
+                        && serde_json::from_str::<Data>(&text).is_err()
+                    {
+                        broken += 1;
+                    }
+                }
+                broken
+            });
+            for _ in 0..200 {
+                s.save();
+            }
+            done.store(true, Ordering::Relaxed);
+            assert_eq!(reader.join().unwrap(), 0, "a reader saw an incomplete settings file");
+        });
+        std::fs::remove_dir_all(dir).unwrap();
     }
 }
