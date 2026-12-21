@@ -1,0 +1,84 @@
+# Changelog
+
+Everything that has changed in Unison, newest first.
+
+- Download: [latest release](https://github.com/lucifer046/unison/releases/latest)
+- Website: [lucifer046.github.io/unison](https://lucifer046.github.io/unison/)
+
+## Website and project: 22 December 2026
+
+### Website
+
+- **Launched the website** on GitHub Pages, from the `docs/` folder. It is plain HTML, CSS and
+  JavaScript with no build step, in dark and light themes, for phones up to desktops.
+- **Live demo at the top:** switch devices on and off and watch their sound waves fall into step.
+- **Sync demo:** play a beat, hear the Bluetooth echo, and move the delay until both beats land
+  together.
+- **Direct download** button for the latest `unison.exe`, with a note about the Windows warning.
+- **For developers** section with the source code, releases, issues and build commands.
+- **Link preview image** (1280x640, 36 KB) for when the website is shared.
+- **Design polish:** framed demos, illustrated feature panels, reworked platform and link lists,
+  consistent columns and spacing, and sharper app screenshots.
+
+### Project
+
+- Added this changelog.
+- Added `AGENTS.md`, and a rule that commits and pull requests carry no AI attribution.
+- Rewrote the commit history to remove co-author lines. The files and dates did not change, but
+  commit IDs did, so **a copy cloned before this needs to be cloned again**.
+- README: added the download link and what to do about the Windows warning.
+- The screenshot tool gained `--healthy`, which shows every sample device as available.
+
+## Unison 0.4.0: 22 December 2026
+
+The first public release, and a full rewrite in Rust. The app was called Multi Audio before this.
+[Release page](https://github.com/lucifer046/unison/releases/tag/v0.4.0)
+
+### Added
+
+- One `unison.exe` of about 12 MB, using about 40 MB of memory. There is nothing to install.
+- Devices stay locked together: small clock differences between them are corrected all the time,
+  so they don't drift apart during a long film.
+- **−** and **+** buttons that move a device's delay by 10 ms.
+- A new name, logo and app icon.
+- `unison --diag`, a live health check for every output.
+- The MIT license.
+
+### Changed
+
+- The window is now one compact list in graphite and amber, and the title bar matches it.
+- There is no Start button. Switching a device on starts it, and **Pause** stops all of them.
+- Capture and playback now wait for the sound card's own signal instead of checking on a timer.
+
+### Known limits
+
+- Windows only. Linux is next, then macOS.
+- The exe isn't code-signed, so Windows may show "Windows protected your PC".
+- Only the extra devices can be delayed. For the best sync, make the Bluetooth device the
+  system default and delay the wired ones.
+
+## Multi Audio 0.2.0: 21 December 2026
+
+A rebuild in Python with a new Qt window. Not published as a release.
+
+### Added
+
+- Plays on any number of devices, not just two.
+- A volume, a delay and an on/off switch for each device. Volume is the system's own.
+- Dark and light themes, live level meters, and a device list that updates by itself.
+- Remembers your devices and settings.
+- Tests that run on the real sound card, and a diagnostics tool.
+
+### Fixed
+
+- Harsh buzzing on the extra devices. They were receiving only about 25,000 of the 48,000 audio
+  frames they needed each second.
+
+## DualAudio Share: 21 December 2026
+
+The original app, in Python. Not published as a release.
+
+- Played the computer's sound on two devices: Bluetooth earbuds and wired earphones.
+- A Bluetooth delay slider, a separate volume for the second listener, a level meter and a test
+  chime.
+- A window and a command-line mode.

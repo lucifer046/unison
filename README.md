@@ -62,6 +62,10 @@ unison --diag --tone                # health check of every output
 |---|---|---|
 | Full support | Coming next (PulseAudio / PipeWire) | Planned; will need a virtual device such as [BlackHole](https://github.com/ExistentialAudio/BlackHole) set as default output |
 
+## What's new
+
+See the [changelog](CHANGELOG.md) for everything that has changed.
+
 ## License
 
 [MIT](LICENSE)

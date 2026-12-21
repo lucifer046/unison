@@ -114,6 +114,7 @@ default output device ──OS plays it natively──► heard there (the "sour
 - **Platform checks** belong in `src/backend/` (audio) or `src/gui/platform.rs` (UI). Nowhere else.
 - New engine behaviour gets a test in `tests/hardware.rs`; pure logic in `devices.rs` /
   `dsp.rs` gets a unit test.
+- Record user-visible changes in `CHANGELOG.md`, in plain language, in the same commit.
 - Keep `README.md` user-facing; put developer notes here.
 
 ## Cross-platform status
