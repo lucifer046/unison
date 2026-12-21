@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Unison: play your computer's sound on every output at once</title>
+<meta name="description" content="Unison plays your computer's sound on several outputs at the same time: wired earphones, Bluetooth buds, speakers, a TV. Free and open source for Windows.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#161513">
+<link rel="canonical" href="https://lucifer046.github.io/unison/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Unison">
+<meta property="og:title" content="Unison: one sound, every output">
+<meta property="og:description" content="Play your computer's sound on earphones, Bluetooth buds, speakers and the TV at the same time. Free for Windows.">
+<meta property="og:url" content="https://lucifer046.github.io/unison/">
+<meta property="og:image" content="https://lucifer046.github.io/unison/assets/og.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta property="og:image:alt" content="Unison. One sound, every output. Three identical sound waves run in step.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://lucifer046.github.io/unison/assets/og.png">
+<link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+<script>
+  // Set the theme before first paint.
+  (function () {
+    var t; try { t = localStorage.getItem("unison-theme"); } catch (e) {}
+    document.documentElement.dataset.theme = t || (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark");
+  })();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@500;600&family=Red+Hat+Mono:wght@400&family=Red+Hat+Text:wght@400;500&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<svg width="0" height="0" class="defs" aria-hidden="true">
+  <symbol id="i-logo" viewBox="0 0 24 24"><path d="M3 6.5Q7.5 2.5 12 6.5T21 6.5M3 12Q7.5 8 12 12T21 12M3 17.5Q7.5 13.5 12 17.5T21 17.5"/></symbol>
+  <symbol id="i-headphones" viewBox="0 0 24 24"><path d="M4.5 17V12.5A7.5 7.5 0 0 1 19.5 12.5V17M4.5 14.5H7.5V20H6A1.5 1.5 0 0 1 4.5 18.5ZM19.5 14.5H16.5V20H18A1.5 1.5 0 0 0 19.5 18.5Z"/></symbol>
+  <symbol id="i-bluetooth" viewBox="0 0 24 24"><path d="M7 7.5L16.5 16.5L12 21V3L16.5 7.5L7 16.5"/></symbol>
+  <symbol id="i-speaker" viewBox="0 0 24 24"><path d="M4.5 9.5H8L12.5 5.5V18.5L8 14.5H4.5ZM15.5 9A4 4 0 0 1 15.5 15M18 6.5A7.5 7.5 0 0 1 18 17.5"/></symbol>
+  <symbol id="i-monitor" viewBox="0 0 24 24"><path d="M3.5 5H20.5V15.5H3.5ZM8.5 19.5H15.5M12 15.5V19.5"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><path d="M12 8.5A3.5 3.5 0 1 0 12 15.5A3.5 3.5 0 1 0 12 8.5M12 2.5V4.5M12 19.5V21.5M2.5 12H4.5M19.5 12H21.5M5.3 5.3L6.7 6.7M17.3 17.3L18.7 18.7M5.3 18.7L6.7 17.3M17.3 6.7L18.7 5.3"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M19.5 14.5A8 8 0 1 1 9.5 4.5A6.5 6.5 0 0 0 19.5 14.5Z"/></symbol>
+  <symbol id="i-minus" viewBox="0 0 24 24"><path d="M7 12H17"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M7 12H17M12 7V17"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path fill="currentColor" d="M8 5.5L18 12L8 18.5Z"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M7.5 5.5H10.5V18.5H7.5ZM13.5 5.5H16.5V18.5H13.5Z"/></symbol>
+</svg>
+
+<header class="bar wrap">
+  <a class="brand" href="#main"><svg class="icon" aria-hidden="true"><use href="#i-logo"/></svg>Unison</a>
+  <nav aria-label="Main">
+    <a href="#app">The app</a>
+    <a href="#sync">Sync</a>
+    <a href="#developers">Developers</a>
+    <a href="#download">Download</a>
+  </nav>
+  <button class="icon-btn" id="theme" type="button" aria-label="Switch to light theme"><svg class="icon" aria-hidden="true"><use href="#i-sun"/></svg></button>
+</header>
+
+<main id="main">
+
+  <section class="hero" aria-labelledby="h1">
+    <div class="wrap hero-copy">
+      <h1 id="h1">One sound, every output.</h1>
+      <div class="hero-side">
+        <p>Unison plays your computer's sound on earphones, Bluetooth buds, speakers and the TV at the same time. Watch a film with friends, each on their own earphones.</p>
+        <p class="actions">
+          <a class="btn primary" href="https://github.com/lucifer046/unison/releases/latest/download/unison.exe">Download for Windows</a>
+          <a class="btn" href="https://github.com/lucifer046/unison">View on GitHub</a>
+        </p>
+      </div>
+    </div>
+
+    <div class="stage" id="stage">
+      <canvas aria-hidden="true"></canvas>
+      <div class="wrap lanes">
+        <div class="stage-head">
+          <p id="stage-status" role="status">Also playing on 2 devices</p>
+          <button class="btn small" id="pause" type="button"><svg class="icon" aria-hidden="true"><use href="#i-pause"/></svg><span>Pause</span></button>
+        </div>
+        <div class="lane">
+          <svg class="icon" aria-hidden="true"><use href="#i-headphones"/></svg>
+          <div><b>Wired earphones</b><span>Playing from</span></div>
+        </div>
+        <div class="lane">
+          <svg class="icon" aria-hidden="true"><use href="#i-bluetooth"/></svg>
+          <div><b id="d1">Bluetooth buds</b><span>Also play on</span></div>
+          <button class="toggle" type="button" role="switch" aria-checked="true" aria-labelledby="d1"></button>
+        </div>
+        <div class="lane">
+          <svg class="icon" aria-hidden="true"><use href="#i-speaker"/></svg>
+          <div><b id="d2">Speakers</b><span>Also play on</span></div>
+          <button class="toggle" type="button" role="switch" aria-checked="true" aria-labelledby="d2"></button>
+        </div>
+        <div class="lane">
+          <svg class="icon" aria-hidden="true"><use href="#i-monitor"/></svg>
+          <div><b id="d3">TV over HDMI</b><span>Also play on</span></div>
+          <button class="toggle" type="button" role="switch" aria-checked="false" aria-labelledby="d3"></button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="app wrap" id="app" aria-labelledby="h-app">
+    <div class="app-copy">
+      <h2 id="h-app">Switch a device on. It's playing.</h2>
+      <p>Every output on your computer is in one list, and the list keeps up as you plug in or pair things. There is no start button and nothing to set up first.</p>
+    </div>
+    <figure class="window">
+      <div class="titlebar" aria-hidden="true">
+        <svg class="icon"><use href="#i-logo"/></svg><span>Unison</span>
+        <svg class="wincontrols" viewBox="0 0 92 12"><path d="M1 6H11M41 1H51V11H41ZM81 1L91 11M91 1L81 11"/></svg>
+      </div>
+      <picture class="on-dark">
+        <source media="(max-width: 640px)" srcset="assets/compact-dark.webp" width="920" height="1192">
+        <img src="assets/app-dark.webp" width="1720" height="1132" loading="lazy" alt="The Unison window in its dark theme. Headphones are the source, and Bluetooth buds, speakers and a monitor each have a switch, a volume slider, a delay slider and a live level meter.">
+      </picture>
+      <picture class="on-light">
+        <source media="(max-width: 640px)" srcset="assets/compact-light.webp" width="920" height="1192">
+        <img src="assets/app-light.webp" width="1720" height="1132" loading="lazy" alt="The Unison window in its light theme. Headphones are the source, and Bluetooth buds, speakers and a monitor each have a switch, a volume slider, a delay slider and a live level meter.">
+      </picture>
+    </figure>
+  </section>
+
+  <section class="sync" id="sync" aria-labelledby="h-sync">
+    <div class="wrap sync-grid">
+      <div class="sync-copy">
+        <h2 id="h-sync">Bluetooth runs late. Line it up by ear.</h2>
+        <p>Wireless buds usually play 100 to 200 ms behind a cable, and in one room you hear that as an echo. Make the buds your computer's default output, give the wired device the same delay, and the two become one.</p>
+        <p>Try it here: press play, then move the slider until the two beats land together.</p>
+      </div>
+      <div class="bench" id="bench">
+        <div class="bench-lane"><span>Bluetooth buds</span><span>160 ms late</span></div>
+        <canvas data-lane="bt" aria-hidden="true"></canvas>
+        <div class="bench-lane"><label for="delay">Wired earphones, delay</label><output id="delay-out" for="delay">0 ms</output></div>
+        <canvas data-lane="wired" aria-hidden="true"></canvas>
+        <div class="fader">
+          <button class="step" type="button" data-step="-10" aria-label="10 ms less delay"><svg class="icon" aria-hidden="true"><use href="#i-minus"/></svg></button>
+          <input id="delay" type="range" min="0" max="300" step="10" value="0">
+          <button class="step" type="button" data-step="10" aria-label="10 ms more delay"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg></button>
+        </div>
+        <div class="bench-foot">
+          <button class="btn small" id="beat" type="button"><svg class="icon" aria-hidden="true"><use href="#i-play"/></svg><span>Play the beat</span></button>
+          <p id="gap" role="status">160 ms apart</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="details wrap" aria-labelledby="h-details">
+    <h2 id="h-details">Small, and careful about sound.</h2>
+    <dl>
+      <div><dt>Stays locked together</dt><dd>No two devices keep exactly the same time. Unison corrects the difference continuously, so nothing drifts apart during a long film.</dd></div>
+      <div><dt>A volume for each device</dt><dd>The sliders are the system's own volume, so they match the Windows mixer and the buttons on your headset.</dd></div>
+      <div><dt>Works with any app</dt><dd>Browser, VLC, Netflix, games. No drivers or virtual cables on Windows.</dd></div>
+      <div><dt>Light on your computer</dt><dd>One file of about 12 MB that uses about 40 MB of memory. Nothing to install.</dd></div>
+      <div><dt>Remembers your setup</dt><dd>Devices you left on play again next time, at the volume and delay you chose.</dd></div>
+    </dl>
+  </section>
+
+  <section class="get wrap" id="download" aria-labelledby="h-get">
+    <div>
+      <h2 id="h-get">Download Unison</h2>
+      <p>One file, about 12 MB. Save it anywhere and open it; there is no installer.</p>
+      <p class="actions"><a class="btn primary" href="https://github.com/lucifer046/unison/releases/latest/download/unison.exe">Download for Windows</a></p>
+      <p class="note">The file isn't code-signed yet, so Windows may say it protected your PC. If you downloaded it from here, choose More info, then Run anyway.</p>
+    </div>
+    <div class="platforms">
+      <h3>Where it runs</h3>
+      <ul>
+        <li><b>Windows</b><span>Full support</span></li>
+        <li><b>Linux</b><span>Coming next</span></li>
+        <li><b>macOS</b><span>Planned</span></li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="dev" id="developers" aria-labelledby="h-dev">
+    <div class="wrap dev-grid">
+      <div>
+        <h2 id="h-dev">For developers</h2>
+        <p>Unison is open source under the MIT license, written in Rust with a Slint interface and WASAPI audio. Read the code, change it, or build it yourself.</p>
+        <ul class="links">
+          <li><a href="https://github.com/lucifer046/unison">Source code on GitHub</a></li>
+          <li><a href="https://github.com/lucifer046/unison/releases">All releases</a></li>
+          <li><a href="https://github.com/lucifer046/unison/issues">Report a problem</a></li>
+        </ul>
+      </div>
+      <div>
+        <p>With <a href="https://rustup.rs">Rust</a> installed on Windows:</p>
+        <div class="code">
+          <pre tabindex="0" role="region" aria-label="Build commands"><code id="build">git clone https://github.com/lucifer046/unison.git
+cd unison
+cargo build --release</code></pre>
+          <button class="btn small" type="button" id="copy">Copy</button>
+        </div>
+        <p>It works from a terminal too: <code>unison --cli</code> plays on every device without opening a window.</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="wrap">
+  <a class="brand" href="#main"><svg class="icon" aria-hidden="true"><use href="#i-logo"/></svg>Unison</a>
+  <p><a href="https://github.com/lucifer046/unison/releases/latest/download/unison.exe">Download</a><a href="https://github.com/lucifer046/unison">GitHub</a><a href="https://github.com/lucifer046/unison/issues">Report a problem</a><a href="https://github.com/lucifer046/unison/blob/main/LICENSE">MIT license</a></p>
+</footer>
+
+<script src="main.js"></script>
+</body>
+</html>

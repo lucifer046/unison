@@ -22,7 +22,9 @@ A single small program (about 12 MB, about 40 MB of RAM). Nothing to install.
 
 ## Run
 
-**Windows:** run `unison.exe`.
+**Windows:** [download `unison.exe`](https://github.com/lucifer046/unison/releases/latest/download/unison.exe) and open it. The file isn't
+code-signed yet, so Windows may show a "Windows protected your PC" message: choose
+**More info**, then **Run anyway**.
 
 To build it yourself, install [Rust](https://rustup.rs) and run:
 

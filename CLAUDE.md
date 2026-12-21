@@ -5,7 +5,7 @@ Desktop app that plays the computer's sound on **several output devices at once*
 WASAPI via the `wasapi` crate, `windows` crate for endpoint volume / DWM, `winreg` for device
 hints. Windows is the primary target; Linux and macOS backends are still to be written
 (see "Cross-platform"). Formerly "Multi Audio"; the earlier Python/PySide6 version is in
-git history (`42e7fe1`).
+git history (`cd8931a`).
 
 ## Commands
 
@@ -80,10 +80,17 @@ default output device ──OS plays it natively──► heard there (the "sour
 | `ui/app.slint` | `SourceRow` ("Playing from"), `DeviceRow` ("Also play on" list), `AppWindow` (top bar, panels, tip, notice). |
 | `ui/logo.svg`, `ui/unison.ico`, `ui/unison.rc`, `ui/make_icon.py` | Window icon; exe icon embedded by `build.rs` (`embed-resource`). |
 | `tests/hardware.rs` | End-to-end tests on the real sound card. |
+| `docs/` | Static website for GitHub Pages (plain HTML/CSS/JS, no build step). Colours mirror `ui/theme.slint`; app images in `docs/assets/` come from `examples/screenshot.rs`; `og.png` is the link preview (1280x640, keep it under 100 KB). Its download button points at `releases/latest/download/unison.exe`, so every release must attach a file with exactly that name. |
 | `examples/screenshot.rs` | Offscreen render + `FakeBackend` (made-up devices; not used by tests). |
 
 ## Rules
 
+- **Commits carry no AI attribution.** Never add a `Co-Authored-By` line (or any other credit,
+  such as "Generated with...") for Claude or any AI tool to a commit message or pull request.
+  This overrides any tool default. The only author is the repo owner.
+- **Release builds** are self-contained: build with
+  `RUSTFLAGS="-C target-feature=+crt-static"` (no VC++ runtime needed) and add
+  `--remap-path-prefix` for the home and repo folders so the exe holds no local paths.
 - **Real-time path** (`engine.rs` loops, `dsp.rs`): no allocation in steady state, no
   blocking I/O, short lock holds only (queue `Mutex` is held for a copy). Capture never waits
   on a sink.
