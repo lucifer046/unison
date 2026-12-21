@@ -1,0 +1,35 @@
+// Design tokens. The one place to retheme the app: every colour comes from here.
+// Graphite + amber: warm neutral greys, one amber accent (a VU-meter glow), and a
+// meter that runs green -> amber -> red. No per-device colours.
+
+export global Theme {
+    in-out property <bool> dark: true;
+
+    out property <color> bg: dark ? #161513 : #F4F1EB;
+    out property <color> surface: dark ? #1E1C19 : #FBF9F5;
+    out property <color> raised: dark ? #26241F : #EFEBE3;
+    out property <color> hover: dark ? #2B2823 : #E8E3D9;
+    out property <color> line: dark ? #2E2B26 : #E3DED4;
+    out property <color> line-strong: dark ? #403B34 : #CCC5B8;
+    out property <color> text: dark ? #ECE6DC : #1C1A17;
+    out property <color> muted: dark ? #A39C91 : #5E584F;
+    out property <color> dim: dark ? #736D64 : #8F887D;
+    out property <color> accent: dark ? #E9A23B : #B36F14;
+    out property <color> accent-hover: dark ? #F2B257 : #C27C1D;
+    out property <color> on-accent: dark ? #1C1408 : #FFFFFF;
+    out property <color> good: dark ? #86BE6E : #4A8A3A;
+    out property <color> danger: dark ? #E5604A : #BE3A26;
+    out property <color> track: dark ? #35312B : #DDD7CC;
+    out property <color> knob: dark ? #ECE6DC : #FFFFFF;
+
+    // Meter: green for normal level, amber when loud, red near clipping.
+    out property <brush> meter: @linear-gradient(90deg, good 0%, good 62%, accent 82%, danger 100%);
+}
+
+export global Type {
+    out property <length> app-name: 17px;
+    out property <length> body: 14px;
+    out property <length> name: 15px;
+    out property <length> small: 12px;
+}
+

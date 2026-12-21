@@ -1,0 +1,427 @@
+// Main window. Rust (src/gui/mod.rs) owns all state; this file only lays it out
+// and reports user actions through callbacks.
+//
+// Layout: toolbar line ("Playing from" + Pause/settings/theme) / the default output (the system default) / "Also play on" list
+// (one row per other device) / tip + notices. No Start button: switching a
+// device on starts it; Pause stops everything.
+
+import { ScrollView } from "std-widgets.slint";
+import { Theme, Type } from "theme.slint";
+import { Icon, Toggle, Fader, Meter, IconButton, StepButton, PauseButton } from "widgets.slint";
+
+export { Theme }
+
+// The system default output: the OS plays it, we capture it.
+export struct SourceData {
+    id: string,
+    name: string,
+    sub: string,
+    icon: string,
+    muted: bool,
+    can-mute: bool,
+    has-volume: bool,
+    volume: int,
+    level: float,
+}
+
+// Another output that can mirror the source.
+export struct RowData {
+    id: string,
+    name: string,
+    sub: string,
+    icon: string,
+    on: bool,
+    volume: int,
+    volume-max: int,
+    delay: int,
+    state: string,   // off | paused | connecting | playing | error
+    detail: string,  // error text
+    level: float,
+    first: bool,
+}
+
+component Label inherits Text {
+    color: Theme.muted;
+    font-size: Type.small;
+}
+
+component Value inherits Text {
+    color: Theme.muted;
+    font-size: Type.small;
+    horizontal-alignment: left;
+    vertical-alignment: center;
+}
+
+component Panel inherits Rectangle {
+    background: Theme.surface;
+    border-radius: 10px;
+    border-width: 1px;
+    border-color: Theme.line;
+}
+
+component SourceRow inherits VerticalLayout {
+    in property <SourceData> data;
+    in property <bool> compact;
+    in property <bool> running;
+    callback toggled(string, bool);
+    callback volume-changed(string, int);
+    callback test(string);
+    padding-left: 16px;
+    padding-right: 12px;
+    padding-top: 12px;
+    padding-bottom: 12px;
+    spacing: 8px;
+
+    HorizontalLayout {
+        spacing: 12px;
+        VerticalLayout {
+            alignment: center;
+            Icon { name: root.data.icon; tint: root.data.muted ? Theme.dim : Theme.text; }
+        }
+        VerticalLayout {
+            alignment: center;
+            horizontal-stretch: 1;
+            min-width: 0;
+            Text {
+                text: root.data.name;
+                color: root.data.muted ? Theme.muted : Theme.text;
+                font-size: Type.name;
+                overflow: elide;
+            }
+            Text {
+                text: root.data.muted ? "Muted" : root.data.sub;
+                color: Theme.dim;
+                font-size: Type.small;
+                overflow: elide;
+            }
+        }
+        if root.data.has-volume: VerticalLayout {
+            alignment: center;
+            Fader {
+                width: root.compact ? 84px : 160px;
+                value: root.data.volume;
+                changed(v) => { root.volume-changed(root.data.id, v); }
+            }
+        }
+        if root.data.has-volume: Value { text: root.data.volume; width: 26px; }
+        VerticalLayout {
+            alignment: center;
+            IconButton {
+                icon: "chime";
+                clicked => { root.test(root.data.id); }
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            width: 42px;
+            if root.data.can-mute: IconButton {
+                x: (parent.width - self.width) / 2;
+                icon: root.data.muted ? "mute" : "speaker";
+                tint: root.data.muted ? Theme.danger : Theme.muted;
+                clicked => { root.toggled(root.data.id, root.data.muted); }
+            }
+        }
+    }
+    HorizontalLayout {
+        padding-left: 32px;
+        spacing: 12px;
+        VerticalLayout {
+            alignment: center;
+            horizontal-stretch: 1;
+            Meter { level: root.running ? root.data.level : 0; }
+        }
+        if !root.compact: Text {
+            text: "plays first, no delay";
+            color: Theme.dim;
+            font-size: Type.small;
+            vertical-alignment: center;
+        }
+    }
+}
+
+component DeviceRow inherits Rectangle {
+    in property <RowData> data;
+    in property <bool> compact;
+    callback toggled(string, bool);
+    callback volume-changed(string, int);
+    callback delay-changed(string, int);
+    callback test(string);
+
+    // hairline between rows
+    if !root.data.first: Rectangle {
+        x: 16px;
+        y: 0;
+        width: parent.width - 32px;
+        height: 1px;
+        background: Theme.line;
+    }
+
+    VerticalLayout {
+        padding-left: 16px;
+        padding-right: 12px;
+        padding-top: 12px;
+        padding-bottom: 12px;
+        spacing: 8px;
+
+        HorizontalLayout {
+            spacing: 12px;
+            VerticalLayout {
+                alignment: center;
+                Icon { name: root.data.icon; tint: root.data.on ? Theme.text : Theme.dim; }
+            }
+            VerticalLayout {
+                alignment: center;
+                horizontal-stretch: 1;
+                min-width: 0;
+                Text {
+                    text: root.data.name;
+                    color: root.data.on ? Theme.text : Theme.muted;
+                    font-size: Type.name;
+                    overflow: elide;
+                }
+                Text {
+                    text: root.data.state == "error" ? "Unavailable: " + root.data.detail
+                        : root.data.state == "connecting" ? "Connecting…"
+                        : root.data.sub;
+                    color: root.data.state == "error" ? Theme.danger : Theme.dim;
+                    font-size: Type.small;
+                    overflow: elide;
+                }
+            }
+            if root.data.on: VerticalLayout {
+                alignment: center;
+                Fader {
+                    width: root.compact ? 84px : 160px;
+                    value: root.data.volume;
+                    maximum: root.data.volume-max;
+                    changed(v) => { root.volume-changed(root.data.id, v); }
+                }
+            }
+            if root.data.on: Value { text: root.data.volume; width: 26px; }
+            VerticalLayout {
+                alignment: center;
+                IconButton {
+                    icon: "chime";
+                    clicked => { root.test(root.data.id); }
+                }
+            }
+            VerticalLayout {
+                alignment: center;
+                width: 42px;
+                Toggle {
+                    checked: root.data.on;
+                    toggled(v) => { root.toggled(root.data.id, v); }
+                }
+            }
+        }
+
+        if root.data.on: HorizontalLayout {
+            padding-left: 32px;
+            spacing: 8px;
+            VerticalLayout {
+                alignment: center;
+                horizontal-stretch: 1;
+                min-width: 40px;
+                Meter { level: root.data.level; }
+            }
+            Rectangle { width: 4px; }
+            if !root.compact: Label { text: "Delay"; vertical-alignment: center; }
+            VerticalLayout {
+                alignment: center;
+                StepButton { icon: "minus"; clicked => { root.delay-changed(root.data.id, max(0, root.data.delay - 10)); } }
+            }
+            VerticalLayout {
+                alignment: center;
+                Fader {
+                    width: root.compact ? 70px : 110px;
+                    value: root.data.delay;
+                    maximum: 500;
+                    step: 5;
+                    changed(v) => { root.delay-changed(root.data.id, v); }
+                }
+            }
+            VerticalLayout {
+                alignment: center;
+                StepButton { icon: "plus"; clicked => { root.delay-changed(root.data.id, min(500, root.data.delay + 10)); } }
+            }
+            Value { text: root.data.delay + " ms"; width: 46px; horizontal-alignment: right; }
+        }
+    }
+}
+
+export component AppWindow inherits Window {
+    title: "Unison";
+    icon: @image-url("logo.svg");
+    preferred-width: 640px;
+    preferred-height: 560px;
+    min-width: 460px;
+    min-height: 360px;
+    background: Theme.bg;
+    default-font-size: Type.body;
+    default-font-family: root.font-family;
+
+    in property <string> font-family;
+    out property <bool> compact: root.width < 580px;
+    in property <bool> has-source;
+    in property <SourceData> source;
+    in property <[RowData]> rows;
+    in property <bool> running;
+    in property <bool> any-on;
+    in property <string> status;
+    in property <string> capture-error;
+    in property <string> notice;
+    in property <bool> notice-error;
+    in property <bool> tip-visible;
+    in property <string> tip;
+
+    callback toggled(string, bool);
+    callback volume-changed(string, int);
+    callback delay-changed(string, int);
+    callback test(string);
+    callback pause-toggled();
+    callback refresh();
+    callback open-settings();
+    callback toggle-theme();
+    callback tip-closed();
+
+    forward-focus: keys;
+    keys := FocusScope {
+        key-pressed(e) => {
+            if e.text == Key.F5 { root.refresh(); return accept; }
+            if e.text == Key.Return && e.modifiers.control { root.pause-toggled(); return accept; }
+            return reject;
+        }
+
+        VerticalLayout {
+            // ---------------------------------------------- toolbar (fixed, not scrolled)
+            // The OS title bar already shows the icon and "Unison" in our colours,
+            // so there is no in-app header: the first line is the content itself.
+            HorizontalLayout {
+                padding-left: 20px;
+                padding-right: 14px;
+                padding-top: 6px;
+                padding-bottom: 2px;
+                spacing: 6px;
+                Label { text: "Playing from"; vertical-alignment: center; }
+                Text {
+                    text: root.status;
+                    color: Theme.dim;
+                    font-size: Type.small;
+                    vertical-alignment: center;
+                    horizontal-alignment: right;
+                    horizontal-stretch: 1;
+                    overflow: elide;
+                }
+                if root.any-on: VerticalLayout {
+                    alignment: center;
+                    padding-left: 6px;
+                    PauseButton { running: root.running; clicked => { root.pause-toggled(); } }
+                }
+                VerticalLayout {
+                    alignment: center;
+                    IconButton { icon: "sliders"; clicked => { root.open-settings(); } }
+                }
+                VerticalLayout {
+                    alignment: center;
+                    IconButton { icon: Theme.dark ? "sun" : "moon"; clicked => { root.toggle-theme(); } }
+                }
+            }
+
+            ScrollView {
+                vertical-stretch: 1;
+                VerticalLayout {
+                    padding-left: 20px;
+                    padding-right: 20px;
+                    padding-top: 6px;
+                    padding-bottom: 20px;
+                    spacing: 8px;
+                    alignment: start;
+
+                    Panel {
+                        VerticalLayout {
+                        if root.has-source: SourceRow {
+                            data: root.source;
+                            compact: root.compact;
+                            running: root.running;
+                            toggled(id, v) => { root.toggled(id, v); }
+                            volume-changed(id, v) => { root.volume-changed(id, v); }
+                            test(id) => { root.test(id); }
+                        }
+                        if !root.has-source: HorizontalLayout {
+                            padding: 16px;
+                            Text { text: "No output device found."; color: Theme.muted; }
+                        }
+                        }
+                    }
+                    if root.capture-error != "": Text {
+                        text: "Can't capture this device: " + root.capture-error;
+                        color: Theme.danger;
+                        font-size: Type.small;
+                        wrap: word-wrap;
+                    }
+
+                    Rectangle { height: 8px; }
+                    Label { text: "Also play on"; }
+                    Panel {
+                        VerticalLayout {
+                            for row in root.rows: DeviceRow {
+                                data: row;
+                                compact: root.compact;
+                                toggled(id, v) => { root.toggled(id, v); }
+                                volume-changed(id, v) => { root.volume-changed(id, v); }
+                                delay-changed(id, v) => { root.delay-changed(id, v); }
+                                test(id) => { root.test(id); }
+                            }
+                            if root.rows.length == 0: HorizontalLayout {
+                                padding: 16px;
+                                Text {
+                                    text: "No other outputs yet. Plug in earphones, pair Bluetooth buds or connect a speaker; they show up here.";
+                                    color: Theme.muted;
+                                    font-size: Type.small + 1px;
+                                    wrap: word-wrap;
+                                }
+                            }
+                        }
+                    }
+
+                    if root.tip-visible: HorizontalLayout {
+                        padding-top: 4px;
+                        spacing: 8px;
+                        VerticalLayout {
+                            alignment: start;
+                            padding-top: 1px;
+                            Icon { name: "info"; tint: Theme.accent; size: 16px; }
+                        }
+                        Text {
+                            text: root.tip;
+                            color: Theme.muted;
+                            font-size: Type.small;
+                            wrap: word-wrap;
+                            horizontal-stretch: 1;
+                        }
+                        VerticalLayout {
+                            alignment: start;
+                            Text {
+                                text: "Sound settings";
+                                color: Theme.accent;
+                                font-size: Type.small;
+                                TouchArea { mouse-cursor: pointer; clicked => { root.open-settings(); } }
+                            }
+                        }
+                        VerticalLayout {
+                            alignment: start;
+                            IconButton { icon: "close"; icon-size: 14px; width: 22px; height: 22px; clicked => { root.tip-closed(); } }
+                        }
+                    }
+
+                    if root.notice != "": Text {
+                        text: root.notice;
+                        color: root.notice-error ? Theme.danger : Theme.dim;
+                        font-size: Type.small;
+                        wrap: word-wrap;
+                    }
+                }
+            }
+        }
+    }
+}

@@ -1,112 +1,122 @@
-# Multi Audio: agent guide
+# Unison: agent guide
 
 Desktop app that plays the computer's sound on **several output devices at once**
-(wired earphones + Bluetooth buds + speakers...). Python 3.10+, PySide6 (Qt) GUI,
-`soundcard` for audio, numpy for DSP, pycaw for OS volume on Windows. Windows is the primary target; Linux and
-macOS must keep working (see "Cross-platform" below).
+(wired earphones + Bluetooth buds + speakers...). **Rust**, Slint UI (software renderer),
+WASAPI via the `wasapi` crate, `windows` crate for endpoint volume / DWM, `winreg` for device
+hints. Windows is the primary target; Linux and macOS backends are still to be written
+(see "Cross-platform"). Formerly "Multi Audio"; the earlier Python/PySide6 version is in
+git history (`42e7fe1`).
 
 ## Commands
 
+Cargo lives in `~/.cargo/bin` (in Git Bash: `export PATH="$HOME/.cargo/bin:$PATH"`).
+
 ```sh
-python -m venv .venv && .venv/Scripts/python -m pip install -e .[dev]   # Linux/mac: .venv/bin/python
-.venv/Scripts/python -m pytest              # all tests; hardware tests play quiet audio (~15 s)
-.venv/Scripts/python -m pytest -m "not hardware"   # pure logic only (no sound card)
-.venv/Scripts/python -m multiaudio.diagnostics     # live health: frames/s, drops, underruns per output
-.venv/Scripts/python -m ruff check .        # lint
-.venv/Scripts/python -m ruff format .       # format
-.venv/Scripts/python -m multiaudio          # GUI
-.venv/Scripts/python -m multiaudio --list   # devices as the app sees them
-.venv/Scripts/python tools/screenshot.py out.png --fake [--light] [--running] [--width 700]
+cargo build --release                         # target/release/unison.exe (GUI subsystem)
+cargo test --release                          # unit + real-hardware tests (~15 s, plays quiet audio)
+cargo test --release --lib                    # pure logic only (no sound card)
+cargo clippy --release --all-targets          # lint (keep it at zero warnings)
+cargo fmt                                     # format (rustfmt.toml: max_width 120)
+target/release/unison.exe --diag --tone   # live health: frames/s, underruns, drift per output
+target/release/unison.exe --list --ids    # devices as the app sees them
+cargo run --release --example screenshot -- out.png [--light] [--running] [--width 460] [--height 600] [--real]
+python ui/make_icon.py                        # regenerate ui/unison.ico from the logo design (Pillow)
 ```
 
-**Testing is on real hardware.** `tests/test_hardware.py` runs the real engine against
-the sound card (needs 2+ outputs; skips otherwise) and checks each output plays at the
-full sample rate with no drops/underruns. Audio changes are not done until
-`pytest` and `python -m multiaudio.diagnostics` both pass on the machine. Don't judge
-mirror quality by recording an output's loopback: drivers (e.g. Realtek) apply speaker
-effects before loopback, so it never matches the source; use the sink counters.
+**Testing is on real hardware.** `tests/hardware.rs` runs the real engine against the sound
+card (needs 2+ outputs; skips otherwise): full sample rate, no underruns/drops, queue locked
+near target, live settings, add/remove, chime, OS volume round-trip (always restored).
+Audio changes are not done until `cargo test --release` and `--diag --tone` both pass on
+the machine. Don't judge mirror quality by recording an output's loopback: drivers (e.g.
+Realtek) apply effects/AGC before loopback, so levels never match the source; use the
+sink counters.
 
-`tools/screenshot.py` renders the real window to a PNG. `--fake` uses
-`tools/demo_backend.py` (made-up devices, only for showing UI states). **After any GUI change, take a screenshot and look at it** in both themes
-and at a narrow width (`--width 700`).
+`examples/screenshot.rs` renders the real window to a PNG offscreen with made-up devices
+(`--real` for the actual ones). **After any UI change, render it and look at it** in both
+themes and at `--width 460` (compact layout below 580 px).
 
 ## How audio flows
 
 ```
 default output device ──OS plays it natively──► heard there (the "source")
-        └── loopback capture (1 thread) ──fan-out──► OutputSink per ticked device
-                                                     (queue → delay → gain → clip → play)
+        └── loopback capture thread (event-driven) ──fan-out──► Sink per ticked device
+              queue → varispeed (drift lock) → delay → gain → clip → device (event-driven)
 ```
 
 - Only the **source** is captured. It is the OS default output and is never a sink
-  (that would play it twice). If the default changes, `engine.set_source()` switches.
-- Each sink has its own thread, a **small** queue (`max_latency_ms`, drop-oldest) so
-  latency can't creep up, and its own `OutputSettings` (volume/delay/mute) that the UI
-  mutates in place and the audio thread reads every block.
-- Sinks retry every 1.5 s on errors (unplugged, format refused) and report
-  `SinkState.ERROR` + `error` text for the UI.
-- Mirrored devices are always a little behind the source; only they can be delayed.
-  Best sync = make the slowest device (Bluetooth) the OS default.
-- **Every device gets the same `DeviceCard`** (one "Devices" grid, default first).
-  Volume = the device's OS volume via `backend.volume_control()` (pycaw on Windows), so it
-  matches the system mixer and hardware buttons; digital gain is only the fallback where
-  the OS has no volume API. The source card's switch = OS mute (the app unmutes on exit
-  if it muted it) and it has no delay. Measured: OS volume/mute of the source do **not**
-  change what loopback captures, so they never affect the mirrors.
+  (it would play twice). If the default changes, `Engine::set_source()` switches.
+- Each sink thread waits on the WASAPI event and writes exactly `writable_frames()`:
+  **never sleep-poll** (the Python version buzzed because a 1 ms poll stretched to ~20 ms).
+- **Drift lock:** `DriftController` (PI, critically damped, ~2 s, capped ±0.5%) holds each
+  queue at `target_queue_ms` (15 ms) by resampling with `VarispeedReader` (cubic Hermite;
+  ratio 1.0 is bit-exact). Overflow past `max_queue_ms` cuts back to target and counts
+  `frames_dropped`. On one clock (same codec) it settles to 0 ppm.
+- Latency per mirror ≈ capture packet (10 ms) + queue (15 ms) + render buffer (20 ms).
+- `OutputSettings` (volume/delay/mute) are atomics the UI writes and the audio thread reads
+  every block. Sinks retry every 1.5 s on errors and report `SinkState::Error` + text.
+- Volume = the device's OS volume (`Backend::volume_control`, `IAudioEndpointVolume`), so it
+  matches the system mixer and hardware buttons; digital gain is only the fallback. The
+  source card's switch = OS mute (the app unmutes on exit if it muted it), no delay.
+  Measured: OS volume/mute of the source do **not** change what loopback captures.
 - Windows invalidates endpoint COM handles on driver resets / BT reconnects:
-  `_WindowsVolume._call` re-activates and retries. Hardware tests that change volume must
-  restore it in a `finally` (see the `source_volume` fixture).
+  `EndpointVolume::call` re-activates and retries once.
 
 ## Layout
 
 | Path | What lives there |
 |---|---|
-| `multiaudio/devices.py` | `DeviceInfo`, `DeviceKind`, `classify()`, `pretty_name()`, Windows registry hints. Pure, tested. |
-| `multiaudio/dsp.py` | `DelayLine`, `GainRamp`, `LevelMeter`, `ensure_channels`, test tone. Pure numpy, tested. |
-| `multiaudio/backend.py` | `AudioBackend` protocol + `SoundcardBackend`. **Only file that imports `soundcard`.** |
-| `multiaudio/engine.py` | `MultiOutputEngine`, `OutputSink`, `OutputSettings`, `play_test_tone`. |
-| `multiaudio/cli.py` | argparse entry (`--list`, `--test`, `--cli`); default opens the GUI. |
-| `multiaudio/gui/app.py` | QApplication setup, fonts, theme bootstrap, `run_gui()`. |
-| `multiaudio/gui/main_window.py` | Controller: device diffing, engine sync, 30 fps status tick, banner. |
-| `multiaudio/gui/cards.py` | `DeviceCard` (every device, incl. the source) and `EmptyCard`. |
-| `multiaudio/gui/widgets.py` | Custom-painted widgets: `ToggleSwitch`, `LevelBar`, `KindTile`, `StatusLabel`, `ValueSlider`, `ElidedLabel`. |
-| `multiaudio/gui/theme.py` | Design tokens (`DARK`, `LIGHT` palettes) + the whole Qt stylesheet. |
-| `multiaudio/gui/icons.py` | Vector icons drawn with QPainter (no emoji / icon fonts). |
-| `multiaudio/gui/platform.py` | **All per-OS GUI code**: title-bar colour, app id, "open sound settings". |
-| `multiaudio/gui/watcher.py` | Background device polling (2 s) → `devicesChanged` signal. |
-| `multiaudio/gui/store.py` | QSettings persistence: per-device on/volume/delay, theme, geometry. |
-| `multiaudio/diagnostics.py` | Real-hardware health check (per-output frames/s, drops, underruns). |
-| `tests/test_hardware.py` | End-to-end tests on the real sound card. |
-| `tools/demo_backend.py` | Made-up devices for `screenshot.py --fake` only (not used by tests). |
+| `src/devices.rs` | `DeviceInfo`, `DeviceKind`, `classify()`, `pretty_name()`, `display_name()` (what the UI shows). Pure, unit-tested. |
+| `src/dsp.rs` | `DelayLine`, `GainRamp`, `LevelMeter`, `VarispeedReader`, `DriftController`, test tone. Pure, unit-tested. |
+| `src/backend/mod.rs` | `Backend` / `CaptureStream` / `RenderStream` / `VolumeControl` traits, `SAMPLE_RATE`, `default_backend()`. |
+| `src/backend/windows.rs` | WASAPI capture/render, endpoint volume, registry hints. **Only file that talks to WASAPI.** |
+| `src/engine.rs` | `Engine`, sinks, capture thread, `OutputSettings`, `OutputStatus`, `play_test_tone`. |
+| `src/cli.rs` | `--list`, `--test`, `--cli`, `--diag`; no args opens the GUI. |
+| `src/main.rs` | Entry; GUI subsystem in release (CLI attaches to the parent console). |
+| `src/gui/mod.rs` | Controller: device diffing, engine sync (runs while a device is on and not paused), 30 fps tick, callbacks. |
+| `src/gui/platform.rs` | **All per-OS GUI code**: font, title-bar colour, dark default, config path, sound settings, console. |
+| `src/gui/store.rs` | JSON settings (`%APPDATA%\Unison\settings.json`, copied once from the old `MultiAudio` folder): per-device on/volume/delay, theme, paused, window. |
+| `ui/theme.slint` | Design tokens: graphite + amber, dark/light, meter gradient. The only place colours are defined. |
+| `ui/widgets.slint` | Icon (SVG paths), Toggle, Fader, Meter, IconButton, StepButton, PauseButton. |
+| `ui/app.slint` | `SourceRow` ("Playing from"), `DeviceRow` ("Also play on" list), `AppWindow` (top bar, panels, tip, notice). |
+| `ui/logo.svg`, `ui/unison.ico`, `ui/unison.rc`, `ui/make_icon.py` | Window icon; exe icon embedded by `build.rs` (`embed-resource`). |
+| `tests/hardware.rs` | End-to-end tests on the real sound card. |
+| `examples/screenshot.rs` | Offscreen render + `FakeBackend` (made-up devices; not used by tests). |
 
 ## Rules
 
-- **Real-time path** (`engine.py` sink/capture loops, `dsp.py`): numpy only, no per-sample
-  Python loops, no allocation-heavy work, never block the capture thread (`push` is non-blocking).
-- **Never let `soundcard`'s `play()` wait for buffer space.** It polls with `time.sleep(0.001)`,
-  which stretches to ~20 ms when other audio threads run: 512-frame writes then reach only
-  ~25k of 48k frames/s and the mirror buzzes. Sinks write `min(player.writable_frames(),
-  pending)`. Backends that can't report free space return `None` (blocking fallback;
-  Linux/PulseAudio still needs checking for the same problem).
-- **Threads & COM**: every worker thread that touches audio calls `backend.thread_init()` first
-  (joins the COM MTA on Windows). The GUI thread never calls the backend directly; device scans
-  run in `DeviceWatcher`, test tones in a thread. Create the backend *after* `QApplication`.
-- **Styling**: colours only from `theme.current()` / the stylesheet, never hard-coded in widgets.
-  Stylesheet hooks are dynamic properties (`role`, `variant`, `active`, `error`, `tone`); change
-  them with `widgets.set_prop()` so Qt re-polishes. Qt stylesheets ignore `letter-spacing`
-  and only accept `font-weight` in hundreds.
-- **Platform checks** belong in `backend.py` (audio) or `gui/platform.py` (UI). Nowhere else.
-- New engine behaviour gets a test in `tests/test_hardware.py`; pure logic in `devices.py` /
-  `dsp.py` gets a plain unit test.
+- **Real-time path** (`engine.rs` loops, `dsp.rs`): no allocation in steady state, no
+  blocking I/O, short lock holds only (queue `Mutex` is held for a copy). Capture never waits
+  on a sink.
+- **Threads & COM:** every worker thread that opens streams calls `backend.thread_init()`
+  first (MTA). The GUI thread never calls `thread_init` (winit uses STA/OLE) and never opens
+  streams; device scans and test tones run on worker threads and report back via channels
+  drained in the tick. Volume controls are used on the UI thread.
+- **UI is "controlled":** Slint widgets never change their own value; they call back into
+  Rust, which updates the model (`SourceData`/`RowData`). Colours only from `Theme`.
+- **Design (keep it de-slopped):** a flat list, not cards; no tinted icon tiles, chips, pills,
+  drop shadows, letter-spaced caps or per-device colours; one amber accent; regular-weight
+  text (weight 600 maps to a far heavier Segoe face in the software renderer). No Start
+  button: switching a device on starts it, Pause stops everything. No in-app header: the
+  native title bar (icon + "Unison") is painted in `Theme.bg` via DWM so it blends in;
+  winit creates the OS window after the event loop starts, so the tick retries
+  `style_title_bar` until it succeeds (and again after a theme switch).
+- **Renderer:** Slint is built with the software renderer only (≈40 MB RAM vs ≈150 MB with
+  the OpenGL one). Both `[dependencies]` and `[dev-dependencies]` slint entries must keep
+  `default-features = false`: `cargo test` rebuilds the exe with dev-dependency features,
+  and the defaults silently bring OpenGL back.
+- **Platform checks** belong in `src/backend/` (audio) or `src/gui/platform.rs` (UI). Nowhere else.
+- New engine behaviour gets a test in `tests/hardware.rs`; pure logic in `devices.rs` /
+  `dsp.rs` gets a unit test.
 - Keep `README.md` user-facing; put developer notes here.
 
 ## Cross-platform status
 
 | | Windows | Linux | macOS |
 |---|---|---|---|
-| Capture system audio | WASAPI loopback ✅ | PulseAudio/PipeWire `<sink>.monitor` (untested) | ❌ needs BlackHole as default output |
-| Bluetooth detection | registry `BTHENUM` ✅ | `bluez_` sink id | name only |
-| Title bar theming | DWM ✅ | n/a | n/a |
+| Capture system audio | WASAPI loopback ✅ | TODO: PulseAudio/PipeWire `<sink>.monitor` | TODO: needs BlackHole as default output |
+| Bluetooth detection | registry `BTHENUM` ✅ | `bluez_` sink id (in `classify`) | name only |
+| Title bar theming | DWM caption + border = app bg ✅ | n/a | n/a |
 | Open sound settings | `ms-settings:sound` ✅ | pavucontrol / GNOME / KDE | System Settings |
 
-Next up: verify and tune on Linux (fonts, device ids, monitor capture), then macOS.
+Next up: `src/backend/linux.rs` (implement the four traits on PulseAudio, e.g.
+`libpulse-binding`), wire it in `default_backend()`, run `tests/hardware.rs` there; then macOS.

@@ -1,0 +1,247 @@
+// Small custom-drawn controls. Colours only from Theme. All controls are
+// "controlled": they never change their own value; they call back and Rust
+// updates the model they display.
+
+import { Theme, Type } from "theme.slint";
+
+// 24x24 stroke icons (SVG path syntax).
+export component Icon {
+    in property <string> name;
+    in property <color> tint: Theme.text;
+    in property <length> size: 20px;
+    in property <length> stroke-width: 1.7px;
+    width: size;
+    height: size;
+
+    property <string> commands:
+        name == "headphones" ? "M4.5 17 V12.5 A7.5 7.5 0 0 1 19.5 12.5 V17 M4.5 14.5 H7.5 V20 H6 A1.5 1.5 0 0 1 4.5 18.5 Z M19.5 14.5 H16.5 V20 H18 A1.5 1.5 0 0 0 19.5 18.5 Z" :
+        name == "bluetooth" ? "M7 7.5 L16.5 16.5 L12 21 V3 L16.5 7.5 L7 16.5" :
+        name == "speaker" ? "M4.5 9.5 H8 L12.5 5.5 V18.5 L8 14.5 H4.5 Z M15.5 9 A4 4 0 0 1 15.5 15 M18 6.5 A7.5 7.5 0 0 1 18 17.5" :
+        name == "mute" ? "M4.5 9.5 H8 L12.5 5.5 V18.5 L8 14.5 H4.5 Z M15.5 9.5 L20 14 M20 9.5 L15.5 14" :
+        name == "monitor" ? "M3.5 5 H20.5 V15.5 H3.5 Z M8.5 19.5 H15.5 M12 15.5 V19.5" :
+        name == "usb" ? "M12 3 V17 M9.5 5.5 L12 3 L14.5 5.5 M12 13 L7.5 10.5 V8 M12 15 L16.5 12.5 V9.5 M10.5 19.5 A1.5 1.5 0 1 0 13.5 19.5 A1.5 1.5 0 1 0 10.5 19.5" :
+        name == "sliders" ? "M4 7 H20 M4 17 H20 M9 4.5 V9.5 M15 14.5 V19.5" :
+        name == "sun" ? "M12 8.5 A3.5 3.5 0 1 0 12 15.5 A3.5 3.5 0 1 0 12 8.5 M12 2.5 V4.5 M12 19.5 V21.5 M2.5 12 H4.5 M19.5 12 H21.5 M5.3 5.3 L6.7 6.7 M17.3 17.3 L18.7 18.7 M5.3 18.7 L6.7 17.3 M17.3 6.7 L18.7 5.3" :
+        name == "moon" ? "M19.5 14.5 A8 8 0 1 1 9.5 4.5 A6.5 6.5 0 0 0 19.5 14.5 Z" :
+        name == "close" ? "M7 7 L17 17 M17 7 L7 17" :
+        name == "info" ? "M12 3.5 A8.5 8.5 0 1 0 12 20.5 A8.5 8.5 0 1 0 12 3.5 M12 11 V16 M12 8 V8.4" :
+        name == "chime" ? "M6.5 16.5 V11 A5.5 5.5 0 0 1 17.5 11 V16.5 L19 17.5 H5 Z M10.2 20 H13.8" :
+        name == "minus" ? "M7 12 H17" :
+        name == "plus" ? "M7 12 H17 M12 7 V17" :
+        name == "logo" ? "M3 6.5 Q7.5 2.5 12 6.5 T21 6.5 M3 12 Q7.5 8 12 12 T21 12 M3 17.5 Q7.5 13.5 12 17.5 T21 17.5" :
+        "M3 12 H5.5 L7.5 7.5 L10.5 17 L13.5 5 L16 15 L17.5 12 H21";
+
+    if name == "play": Path {
+        width: 100%; height: 100%;
+        viewbox-width: 24; viewbox-height: 24;
+        commands: "M8 5.5 L18 12 L8 18.5 Z";
+        fill: root.tint;
+        stroke: root.tint;
+        stroke-width: 1px;
+    }
+    if name == "pause": Path {
+        width: 100%; height: 100%;
+        viewbox-width: 24; viewbox-height: 24;
+        commands: "M7.5 5.5 H10.5 V18.5 H7.5 Z M13.5 5.5 H16.5 V18.5 H13.5 Z";
+        fill: root.tint;
+        stroke-width: 0px;
+    }
+    if name != "play" && name != "pause": Path {
+        width: 100%; height: 100%;
+        viewbox-width: 24; viewbox-height: 24;
+        commands: root.commands;
+        stroke: root.tint;
+        stroke-width: root.stroke-width;
+        fill: transparent;
+    }
+}
+
+export component Toggle inherits Rectangle {
+    in property <bool> checked;
+    in property <bool> enabled: true;
+    callback toggled(bool);
+    width: 34px;
+    height: 20px;
+    border-radius: 10px;
+    background: checked ? (touch.has-hover ? Theme.accent-hover : Theme.accent) : (touch.has-hover ? Theme.line-strong : Theme.track);
+    opacity: enabled ? 1 : 0.4;
+    animate background { duration: 100ms; }
+    Rectangle {
+        width: 14px;
+        height: 14px;
+        y: 3px;
+        x: root.checked ? root.width - self.width - 3px : 3px;
+        border-radius: 7px;
+        background: root.checked ? Theme.on-accent : Theme.muted;
+        animate x { duration: 120ms; easing: ease-out; }
+    }
+    touch := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: pointer;
+        clicked => { root.toggled(!root.checked); }
+    }
+}
+
+// Thin fader. Drag, click, scroll wheel, or arrow keys once focused.
+export component Fader inherits Rectangle {
+    in property <int> value;
+    in property <int> minimum: 0;
+    in property <int> maximum: 100;
+    in property <int> step: 1;
+    callback changed(int);
+    height: 24px;
+    min-width: 60px;
+
+    property <float> frac: (root.value - root.minimum) / max(1, root.maximum - root.minimum);
+    pure function snap(v: float) -> int {
+        return max(root.minimum, min(root.maximum, round(v / root.step) * root.step));
+    }
+    pure function at(x: length) -> int {
+        return root.snap(root.minimum + (x - 7px) / max(1px, root.width - 14px) * (root.maximum - root.minimum));
+    }
+
+    Rectangle {
+        x: 7px;
+        width: parent.width - 14px;
+        y: (parent.height - self.height) / 2;
+        height: 3px;
+        border-radius: 1.5px;
+        background: Theme.track;
+    }
+    Rectangle {
+        x: 7px;
+        width: (parent.width - 14px) * root.frac;
+        y: (parent.height - self.height) / 2;
+        height: 3px;
+        border-radius: 1.5px;
+        background: Theme.accent;
+    }
+    Rectangle {
+        x: (parent.width - 14px) * root.frac;
+        y: (parent.height - self.height) / 2;
+        width: 14px;
+        height: 14px;
+        border-radius: 7px;
+        background: Theme.knob;
+        border-width: focus.has-focus ? 2px : 1px;
+        border-color: focus.has-focus ? Theme.accent : Theme.line-strong;
+    }
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        pointer-event(e) => {
+            if e.kind == PointerEventKind.down {
+                focus.focus();
+                root.changed(root.at(self.mouse-x));
+            }
+        }
+        moved => {
+            if self.pressed { root.changed(root.at(self.mouse-x)); }
+        }
+        scroll-event(e) => {
+            if e.delta-y > 0 { root.changed(root.snap(root.value + root.step)); return accept; }
+            if e.delta-y < 0 { root.changed(root.snap(root.value - root.step)); return accept; }
+            return reject;
+        }
+    }
+    focus := FocusScope {
+        key-pressed(e) => {
+            if e.text == Key.RightArrow || e.text == Key.UpArrow { root.changed(root.snap(root.value + root.step)); return accept; }
+            if e.text == Key.LeftArrow || e.text == Key.DownArrow { root.changed(root.snap(root.value - root.step)); return accept; }
+            if e.text == Key.Home { root.changed(root.minimum); return accept; }
+            if e.text == Key.End { root.changed(root.maximum); return accept; }
+            return reject;
+        }
+    }
+}
+
+// Level meter: reveals a green -> amber -> red gradient up to the level.
+export component Meter inherits Rectangle {
+    in property <float> level;
+    height: 3px;
+    border-radius: 1.5px;
+    background: Theme.track;
+    clip: true;
+    Rectangle {
+        x: 0;
+        width: parent.width * max(0, min(1, root.level));
+        clip: true;
+        animate width { duration: 50ms; }
+        Rectangle {
+            x: 0;
+            width: root.width;
+            background: Theme.meter;
+        }
+    }
+}
+
+export component IconButton inherits Rectangle {
+    in property <string> icon;
+    in property <length> icon-size: 18px;
+    in property <color> tint: Theme.muted;
+    callback clicked;
+    width: 30px;
+    height: 30px;
+    border-radius: 6px;
+    background: touch.pressed ? Theme.line-strong : touch.has-hover ? Theme.hover : transparent;
+    Icon {
+        name: root.icon;
+        size: root.icon-size;
+        tint: touch.has-hover ? Theme.text : root.tint;
+    }
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+// Small square -/+ button for nudging values.
+export component StepButton inherits Rectangle {
+    in property <string> icon;
+    callback clicked;
+    width: 22px;
+    height: 22px;
+    border-radius: 5px;
+    background: touch.pressed ? Theme.line-strong : touch.has-hover ? Theme.hover : Theme.raised;
+    Icon { name: root.icon; size: 16px; stroke-width: 1.8px; tint: Theme.muted; }
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+// Pause / resume all mirroring.
+export component PauseButton inherits Rectangle {
+    in property <bool> running;
+    callback clicked;
+    height: 30px;
+    border-radius: 6px;
+    horizontal-stretch: 0;
+    background: running
+        ? (touch.has-hover ? Theme.hover : transparent)
+        : (touch.has-hover ? Theme.accent-hover : Theme.accent);
+    border-width: running ? 1px : 0px;
+    border-color: Theme.line-strong;
+    HorizontalLayout {
+        padding-left: 10px;
+        padding-right: 12px;
+        spacing: 6px;
+        VerticalLayout {
+            alignment: center;
+            Icon {
+                name: root.running ? "pause" : "play";
+                size: 14px;
+                tint: root.running ? Theme.text : Theme.on-accent;
+            }
+        }
+        Text {
+            text: root.running ? "Pause" : "Resume";
+            color: root.running ? Theme.text : Theme.on-accent;
+            font-size: 13px;
+            vertical-alignment: center;
+        }
+    }
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
