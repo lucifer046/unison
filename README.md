@@ -1,70 +1,59 @@
-# 🎧 DualAudio Share - Multi-Earphone Audio Splitter
+# Multi Audio
 
-Play movie audio simultaneously across your **Bluetooth Earbuds** and **Wired Earphones** on Windows so you and your friends can watch movies together without sharing a single earpiece!
+Play your computer's sound on **several outputs at the same time**: wired earphones,
+Bluetooth earbuds, speakers, a TV over HDMI. Watch a movie with friends, each on their
+own earphones.
 
----
+## What it does
 
-## 🚀 Features
+- Lists **every output device** on your computer and keeps the list up to date as you
+  plug in or pair devices.
+- Flip the switch on any number of them and press **Start mirroring**. They all play together.
+- **Per-device volume** and **per-device delay** so Bluetooth and wired line up.
+- Live level meters and a status for each device (Playing / Connecting / Unavailable).
+- Works with any app (browser, VLC, Netflix, games). No drivers or virtual cables on Windows.
+- Remembers your choices. Turn your buds back on and they rejoin automatically.
+- Dark and light themes.
 
-- **Automated Device Detection**: Automatically identifies which devices are Bluetooth earbuds (e.g., *realme Buds T310*, *AirPods*, *Galaxy Buds*) vs. 3.5mm wired earphones / speakers (*Realtek Audio*).
-- **Universal Compatibility**: Works with **any** video player or streaming site (**Netflix, VLC, Chrome, Prime Video, YouTube, MPC-HC, Stremio, etc.**) by mirroring Windows WASAPI system loopback audio directly. No virtual audio cables or third-party drivers needed!
-- **Zero Latency Loopback & Bluetooth Sync Compensation**:
-  - Bluetooth audio transmission has a small natural hardware buffer delay (~60ms to 180ms depending on codec).
-  - DualAudio Share includes a **Bluetooth Delay Sync slider** so both of you hear dialogue with zero echo!
-- **Independent Volume Control**: Your friend can adjust their volume independently (0% to 150%) directly from the app.
-- **Real-Time VU Audio Meter**: Visual green/yellow/red audio meter shows that sound is actively streaming from your movie.
-- **One-Click Sound Chime**: Play a test bell tone on both earphones simultaneously before starting the movie.
-- **Modern Dark GUI & CLI Modes**: Clean dark graphical interface or lightweight terminal console mode.
+## Install & run
 
----
+Needs Python 3.10 or newer.
 
-## 🛠️ Requirements & Installation
+**Windows:** double-click `run.bat`. The first run installs what it needs.
 
-1. Make sure Python 3.8+ is installed.
-2. Install the required dependencies:
-   ```bash
-   pip install -r requirements.txt
-   ```
+**Linux / macOS:** `./run.sh`
 
----
+Or manually:
 
-## 🎬 How to Use
-
-### Option 1: Double-Click Launcher (Windows)
-Simply double-click `run.bat` in the project folder to open the GUI.
-
-### Option 2: Run via Terminal
-```bash
-python main.py
+```sh
+python -m venv .venv
+.venv/Scripts/python -m pip install -r requirements.txt   # Linux/mac: .venv/bin/python
+.venv/Scripts/python -m multiaudio
 ```
 
-### Option 3: Command-Line (CLI) Mode
-If you prefer running inside your terminal:
-```bash
-python main.py --cli
+## How to use
+
+1. Connect your devices (plug in wired earphones, pair Bluetooth buds).
+2. The **Source** card shows your system default output. Your OS plays there directly.
+3. Under **Outputs**, switch on every other device that should play too.
+4. Press **Start mirroring**, then play your movie.
+5. If voices echo between devices, adjust **Delay** on the device that is *ahead*.
+
+**Best sync with Bluetooth:** Bluetooth is usually 100–200 ms behind wired audio, and only
+the mirrored outputs can be delayed. So make the **Bluetooth device the system default**
+(the app has a button for sound settings), then add delay to the wired ones.
+
+## Command line
+
+```sh
+python -m multiaudio --list                       # show devices and their index
+python -m multiaudio --test                       # chime on every device
+python -m multiaudio --cli                        # mirror to all devices, no GUI
+python -m multiaudio --cli --outputs 1,2 --delay 2=120 --volume 1=80
 ```
 
-### Option 4: Inspect Detected Devices
-```bash
-python main.py --list
-```
+## Platform support
 
----
-
-## 🍿 Quick Movie Watching Guide
-
-1. **Connect your earphones**:
-   - Plug in your wired earphones to the 3.5mm audio jack.
-   - Connect your Bluetooth earbuds via Windows Bluetooth settings.
-2. **Launch DualAudio Share**:
-   - Run `python main.py` or double-click `run.bat`.
-   - The app will automatically assign:
-     - **Primary Device**: Your Wired Headphones (or default sound output).
-     - **Companion Device**: Your Bluetooth Earbuds.
-3. **Test Sound**:
-   - Click **"🔔 Test Sound Chime"** to confirm both you and your friend hear the test chime.
-4. **Start Dual Audio**:
-   - Click **"▶ START DUAL AUDIO"**.
-5. **Play Your Movie**:
-   - Open your favorite movie in **VLC, Netflix, Prime Video, Chrome, or Windows Media Player**.
-   - If there is a slight echo between the wired and Bluetooth earbuds, adjust the **Bluetooth Delay Sync** slider (typically ~100–140ms for standard Bluetooth) until the voices sync up!
+| Windows | Linux | macOS |
+|---|---|---|
+| Full support | PulseAudio / PipeWire (being tested) | Needs a virtual device such as [BlackHole](https://github.com/ExistentialAudio/BlackHole) set as default output |

@@ -1,0 +1,44 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "multiaudio"
+version = "0.2.0"
+description = "Play your computer's audio on several output devices at once (wired + Bluetooth + speakers)."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "soundcard>=0.4.6",
+    "numpy>=1.24",
+    "PySide6-Essentials>=6.6",
+    "pycaw>=20240210; sys_platform == 'win32'",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.5"]
+
+[project.scripts]
+multiaudio = "multiaudio.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["multiaudio*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+pythonpath = ["."]
+markers = ["hardware: uses the real sound card (plays quiet audio)"]
+# comtypes releases endpoint handles Windows already invalidated; harmless at GC time
+filterwarnings = ["ignore::pytest.PytestUnraisableExceptionWarning"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM"]
+ignore = ["SIM105"]  # explicit try/except reads clearer on the audio hot path
+
+[tool.ruff.lint.per-file-ignores]
+"multiaudio/gui/theme.py" = ["E501"]  # long stylesheet lines
