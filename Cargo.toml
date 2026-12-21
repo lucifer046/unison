@@ -4,6 +4,7 @@ version = "0.4.0"
 edition = "2024"
 description = "Play your computer's audio on several output devices at once"
 license = "MIT"
+repository = "https://github.com/lucifer046/unison"
 
 [dependencies]
 regex = "1"
