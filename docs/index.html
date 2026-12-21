@@ -207,24 +207,33 @@
   </section>
 
   <section class="band dev" id="developers" aria-labelledby="h-dev">
-    <div class="wrap split">
-      <div>
-        <h2 id="h-dev">For developers</h2>
-        <p class="lead">Open source under the MIT license. Written in Rust, with a Slint interface and WASAPI audio.</p>
-        <ul class="links">
-          <li><a href="https://github.com/lucifer046/unison"><b>Source code</b><span>Read it, change it</span><svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a></li>
-          <li><a href="https://github.com/lucifer046/unison/releases"><b>Releases</b><span>Every version</span><svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a></li>
-          <li><a href="https://github.com/lucifer046/unison/issues"><b>Issues</b><span>Report a problem</span><svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a></li>
-        </ul>
+    <div class="wrap">
+      <div class="split">
+        <h2 id="h-dev"><span>For developers.</span> <span>See how it works.</span></h2>
+        <p class="lead">Unison is open source under the MIT license. It’s written in Rust, with a Slint interface and Windows’ own audio system, WASAPI.</p>
       </div>
-      <div>
-        <div class="code">
-          <div class="code-head"><span>Build it on Windows</span><button class="btn small" type="button" id="copy">Copy</button></div>
+
+      <div class="panel dev-panel">
+        <div class="path-head"><h3>How sound reaches your other devices</h3><p>About 45 ms</p></div>
+        <svg class="path" viewBox="0 0 900 72" preserveAspectRatio="none" aria-hidden="true"><path class="src" d="M5 20.3V51.7M15 13.2V58.8M25 7.9V64.1M35 5.3V66.7M45 5.8V66.2M55 9.5V62.5M65 15.8V56.2M75 23.6V48.4M85 32.0V40.0M95 24.4V47.6M105 18.4V53.6M115 14.6V57.4M125 13.2V58.8M135 13.9V58.1M145 16.4V55.6M155 20.1V51.9M165 24.6V47.4M175 29.4V42.6M185 29.7V42.3M195 24.9V47.1"/><path class="out" d="M205 20.6V51.4M215 17.0V55.0M225 14.6V57.4M235 13.8V58.2M245 15.0V57.0M255 18.6V53.4M265 24.3V47.7M275 31.6V40.4M285 24.2V47.8M295 16.3V55.7M305 9.9V62.1M315 6.0V66.0M325 5.1V66.9M335 7.4V64.6M345 12.6V59.4M355 19.6V52.4M365 27.6V44.4M375 28.8V43.2M385 22.3V49.7M395 17.7V54.3M405 15.2V56.8M415 14.8V57.2M425 16.1V55.9M435 18.8V53.2M445 22.5V49.5M455 26.8V45.2M465 31.6V40.4M475 27.4V44.6M485 22.4V49.6M495 17.9V54.1M505 14.4V57.6M515 12.4V59.6M525 12.4V59.6M535 15.0V57.0M545 20.0V52.0M555 27.1V44.9M565 28.6V43.4M575 20.2V51.8M585 12.9V59.1M595 7.7V64.3M605 5.5V66.5M615 6.4V65.6M625 10.2V61.8M635 16.3V55.7M645 23.6V48.4M655 31.1V40.9M665 26.2V45.8M675 21.0V51.0M685 17.6V54.4M695 16.1V55.9M705 16.3V55.7M715 17.9V54.1M725 20.6V51.4M735 24.3V47.7M745 28.8V43.2M755 30.1V41.9M765 24.7V47.3M775 19.4V52.6M785 14.8V57.2M795 11.6V60.4M805 10.4V61.6M815 11.8V60.2M825 15.9V56.1M835 22.4V49.6M845 30.6V41.4M855 24.7V47.3M865 16.6V55.4M875 10.4V61.6M885 6.8V65.2M895 6.4V65.6"/><path class="cut" d="M200 0V72M500 0V72"/></svg>
+        <ol class="stages">
+          <li><p><b>Capture</b><span>10 ms</span></p><p>Picks up what Windows is playing.</p></li>
+          <li><p><b>Queue</b><span>15 ms</span></p><p>Plays up to 0.5% faster or slower, so devices never drift apart.</p></li>
+          <li><p><b>Output</b><span>20 ms</span></p><p>Each device asks for sound when it’s ready, on its own thread. One failing never stops the rest.</p></li>
+        </ol>
+        <div class="build">
+          <div class="code-head"><h3>Build it on Windows</h3><button class="btn small" type="button" id="copy">Copy</button></div>
           <pre tabindex="0" role="region" aria-label="Build commands"><code id="build">git clone https://github.com/lucifer046/unison.git
 cd unison
 cargo build --release</code></pre>
+          <p>You need <a href="https://rustup.rs">Rust</a>. The app is built to <code>target\release\unison.exe</code>.</p>
         </div>
-        <p class="lead">You need <a href="https://rustup.rs">Rust</a> installed. The finished app is <code>target\release\unison.exe</code>, and <code>unison --cli</code> runs it without a window.</p>
+        <ul class="links">
+          <li><a href="https://github.com/lucifer046/unison"><b>Source code</b><span>On GitHub</span><svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a></li>
+          <li><a href="https://github.com/lucifer046/unison/blob/main/ENGINEERING_LOG.md"><b>Engineering log</b><span>Bug history</span><svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a></li>
+          <li><a href="https://github.com/lucifer046/unison/releases"><b>Releases</b><span>Every version</span><svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a></li>
+          <li><a href="https://github.com/lucifer046/unison/issues"><b>Issues</b><span>Report a problem</span><svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a></li>
+        </ul>
       </div>
     </div>
   </section>

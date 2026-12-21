@@ -58,7 +58,7 @@ fn main() -> anyhow::Result<()> {
         let (b, d) = FakeBackend::new();
         let mut s = Store::memory();
         for (id, on, delay) in [
-            ("realme", true, 0),
+            ("buds", true, 0),
             ("wh1000", false, 0),
             ("realtek", true, 140),
             ("lg", true, 0),
@@ -127,8 +127,8 @@ impl FakeBackend {
             is_default: def,
         };
         let devices = vec![
-            d("apex", "Headphones (APEX66015MR)", DeviceKind::Wired, true),
-            d("realme", "Headphones (realme Buds T310)", DeviceKind::Bluetooth, false),
+            d("wired", "Headphones (Studio One)", DeviceKind::Wired, true),
+            d("buds", "Headphones (Aurora Buds 2)", DeviceKind::Bluetooth, false),
             d(
                 "wh1000",
                 "Headset (WH-1000XM4 Hands-Free)",

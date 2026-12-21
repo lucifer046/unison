@@ -150,7 +150,7 @@ static GENERIC_ENDPOINT: LazyLock<Regex> = LazyLock::new(|| {
 static WIN_NAME: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"^(?P<endpoint>[^()]+?)\s*\((?P<product>.+)\)\s*$").unwrap());
 
-/// Split `"Headphones (realme Buds T310)"` into `("realme Buds T310", "Headphones")`.
+/// Split `"Headphones (Aurora Buds 2)"` into `("Aurora Buds 2", "Headphones")`.
 ///
 /// Windows names endpoints `<endpoint type> (<product>)`; the product is what people
 /// recognise. For HDMI the endpoint is the monitor name, so that one is kept as title.
@@ -175,7 +175,7 @@ static CHIP_NAME: LazyLock<Regex> = LazyLock::new(|| {
 /// What a person would call the device, plus a quiet second line.
 ///
 /// "Speakers (Realtek(R) Audio)" -> ("Speakers", "Realtek Audio"): the chip name says nothing.
-/// "Headphones (realme Buds T310)" -> ("realme Buds T310", "Bluetooth · Headphones").
+/// "Headphones (Aurora Buds 2)" -> ("Aurora Buds 2", "Bluetooth · Headphones").
 pub fn display_name(name: &str, kind: DeviceKind) -> (String, String) {
     let (product, endpoint) = pretty_name(name);
     let clean = |s: &str| {
@@ -221,9 +221,9 @@ mod tests {
         use DeviceKind::*;
         let none = PlatformHints::default();
         let cases: Vec<(&str, &str, PlatformHints, DeviceKind)> = vec![
-            ("Headphones (realme Buds T310)", "", h("BTHENUM", 3), Bluetooth),
+            ("Headphones (Aurora Buds 2)", "", h("BTHENUM", 3), Bluetooth),
             ("Headset (WH-1000XM4 Hands-Free)", "", h("BTHHFENUM", 5), Bluetooth),
-            ("Headphones (APEX66015MR)", "", h("ACP", 3), Wired),
+            ("Headphones (Studio One)", "", h("ACP", 3), Wired),
             ("Speakers (Realtek(R) Audio)", "", h("HDAUDIO", 1), Speakers),
             (
                 "NVIDIA Output (NVIDIA High Definition Audio)",
@@ -260,8 +260,8 @@ mod tests {
     fn pretty_names() {
         let p = |s: &str| pretty_name(s);
         assert_eq!(
-            p("Headphones (realme Buds T310)"),
-            ("realme Buds T310".into(), "Headphones".into())
+            p("Headphones (Aurora Buds 2)"),
+            ("Aurora Buds 2".into(), "Headphones".into())
         );
         assert_eq!(
             p("Speakers (Realtek(R) Audio)"),
@@ -287,16 +287,16 @@ mod tests {
             ("Headphones".into(), "Realtek Audio".into())
         );
         assert_eq!(
-            d("Headphones (realme Buds T310)", Bluetooth),
-            ("realme Buds T310".into(), "Bluetooth · Headphones".into())
+            d("Headphones (Aurora Buds 2)", Bluetooth),
+            ("Aurora Buds 2".into(), "Bluetooth · Headphones".into())
         );
         assert_eq!(
             d("LG ULTRAGEAR (NVIDIA High Definition Audio)", Hdmi),
             ("LG ULTRAGEAR".into(), "HDMI · NVIDIA High Definition Audio".into())
         );
         assert_eq!(
-            d("Headphones (APEX66015MR)", Wired),
-            ("APEX66015MR".into(), "Headphones".into())
+            d("Headphones (Studio One)", Wired),
+            ("Studio One".into(), "Headphones".into())
         );
         assert_eq!(d("AirPods Pro", Bluetooth), ("AirPods Pro".into(), "Bluetooth".into()));
     }
