@@ -7,6 +7,9 @@ hints. Windows is the primary target; Linux and macOS backends are still to be w
 (see "Cross-platform"). Formerly "Multi Audio"; the earlier Python/PySide6 version is in
 git history (`cd8931a`).
 
+**Catching up?** [ENGINEERING_LOG.md](ENGINEERING_LOG.md) has the bugs fixed so far with their root
+causes, the decisions and why, and the open issues. Read it before changing audio code.
+
 ## Commands
 
 Cargo lives in `~/.cargo/bin` (in Git Bash: `export PATH="$HOME/.cargo/bin:$PATH"`).
@@ -114,7 +117,8 @@ default output device ──OS plays it natively──► heard there (the "sour
 - **Platform checks** belong in `src/backend/` (audio) or `src/gui/platform.rs` (UI). Nowhere else.
 - New engine behaviour gets a test in `tests/hardware.rs`; pure logic in `devices.rs` /
   `dsp.rs` gets a unit test.
-- Record user-visible changes in `CHANGELOG.md`, in plain language, in the same commit.
+- Record user-visible changes in `CHANGELOG.md`, in plain language, in the same commit. Record
+  non-obvious bugs (symptom, cause, fix, guard) and design decisions in `ENGINEERING_LOG.md`.
 - Keep `README.md` user-facing; put developer notes here.
 
 ## Cross-platform status

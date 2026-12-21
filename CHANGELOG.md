@@ -22,7 +22,7 @@ Everything that has changed in Unison, newest first.
 
 ### Project
 
-- Added this changelog.
+- Added this changelog, and an [engineering log](ENGINEERING_LOG.md) of bugs, causes and decisions.
 - Added `AGENTS.md`, and a rule that commits and pull requests carry no AI attribution.
 - Rewrote the commit history to remove co-author lines. The files and dates did not change, but
   commit IDs did, so **a copy cloned before this needs to be cloned again**.
