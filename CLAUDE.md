@@ -80,7 +80,7 @@ default output device ──OS plays it natively──► heard there (the "sour
 | `ui/app.slint` | `SourceRow` ("Playing from"), `DeviceRow` ("Also play on" list), `AppWindow` (top bar, panels, tip, notice). |
 | `ui/logo.svg`, `ui/unison.ico`, `ui/unison.rc`, `ui/make_icon.py` | Window icon; exe icon embedded by `build.rs` (`embed-resource`). |
 | `tests/hardware.rs` | End-to-end tests on the real sound card. |
-| `docs/` | Static website for GitHub Pages (plain HTML/CSS/JS, no build step). Colours mirror `ui/theme.slint`; app images in `docs/assets/` come from `examples/screenshot.rs`; `og.png` is the link preview (1280x640, keep it under 100 KB). Its download button points at `releases/latest/download/unison.exe`, so every release must attach a file with exactly that name. |
+| `docs/` | Static website for GitHub Pages (plain HTML/CSS/JS, no build step). Colours mirror `ui/theme.slint`; app images in `docs/assets/` come from `examples/screenshot.rs --running --healthy` (1080x580 and 460x610, both themes); `og.png` is the link preview (1280x640, keep it under 100 KB). Its download button points at `releases/latest/download/unison.exe`, so every release must attach a file with exactly that name. |
 | `examples/screenshot.rs` | Offscreen render + `FakeBackend` (made-up devices; not used by tests). |
 
 ## Rules

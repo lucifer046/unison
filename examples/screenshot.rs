@@ -2,7 +2,8 @@
 //!
 //!   cargo run --example screenshot -- out.png [--light] [--running] [--width 980] [--height 760] [--real]
 //!
-//! Uses made-up devices (FakeBackend below) unless `--real` is given. Look at the
+//! Uses made-up devices (FakeBackend below) unless `--real` is given; one of them is
+//! "unplugged" to show the error state, unless `--healthy` is given. Look at the
 //! result after every UI change, in both themes and at a narrow width (`--width 700`).
 
 use slint::ComponentHandle;
@@ -163,7 +164,7 @@ impl Backend for FakeBackend {
         }))
     }
     fn open_render(&self, id: &str, _: f64) -> anyhow::Result<Box<dyn RenderStream>> {
-        if id == "lg" {
+        if id == "lg" && !std::env::args().any(|a| a == "--healthy") {
             anyhow::bail!("device unplugged");
         }
         Ok(Box::new(FakeRender {

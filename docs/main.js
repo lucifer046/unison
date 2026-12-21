@@ -53,27 +53,27 @@
   const lanes = $$(".lane", stage).map((el, i) => {
     const btn = $(".toggle", el);
     const on = !btn || btn.getAttribute("aria-checked") === "true";
-    return { el, btn, on, level: on ? 1 : 0, shift: still.matches ? 0 : [0, 95, -130, 0][i] };
+    return { el, btn, state: $(".state", el), on, level: on ? 1 : 0, shift: still.matches ? 0 : [0, 95, -130, 0][i] };
   });
   let paused = false, visible = true, clock = 4, last = 0, frame = 0;
 
   const signal = (x, t) => {
-    const swell = 0.5 + 0.3 * Math.sin(x * 0.0041 - t * 0.55) + 0.2 * Math.sin(x * 0.0097 - t * 0.9 + 1.3);
+    const swell = 0.6 + 0.24 * Math.sin(x * 0.0041 - t * 0.55) + 0.16 * Math.sin(x * 0.0097 - t * 0.9 + 1.3);
     return swell * (0.86 * Math.sin(x * 0.024 - t * 2.1) + 0.14 * Math.sin(x * 0.055 - t * 3.4));
   };
 
   const drawStage = () => {
     const { g, w } = fit(cv);
     const narrow = w <= 640;
-    const top = cv.getBoundingClientRect().top;
+    const { left, top } = cv.getBoundingClientRect();
     // Wide: between the name and the switch. Narrow: edge to edge under them.
-    const x0 = narrow ? 0 : $("div", lanes[0].el).getBoundingClientRect().left + 150;
-    const x1 = narrow ? w : $(".lanes", stage).getBoundingClientRect().right - 80;
+    const x0 = narrow ? 0 : $("div", lanes[0].el).getBoundingClientRect().left - left + 150;
+    const x1 = narrow ? w : lanes[1].btn.getBoundingClientRect().left - left - 28;
     g.lineCap = g.lineJoin = "round";
     lanes.forEach((lane, i) => {
       const r = lane.el.getBoundingClientRect();
       const y = r.top - top + r.height * (narrow ? 0.76 : 0.5);
-      const amp = r.height * (narrow ? 0.22 : 0.44);
+      const amp = r.height * (narrow ? 0.22 : 0.38);
       const fade = (a, c) => {
         if (narrow) return alpha(c, a);
         const s = g.createLinearGradient(x0, 0, x1, 0);
@@ -86,7 +86,7 @@
       const trace = (k) => {
         g.beginPath();
         for (let x = x0; x <= x1 + 3; x += 3) {
-          g.lineTo(x, y - signal(x - x0 + lane.shift, clock) * amp * lane.level * k);
+          g.lineTo(x, y - signal((x - x0) * (narrow ? 1.7 : 1) + lane.shift, clock) * amp * lane.level * k);
         }
         g.stroke();
       };
@@ -119,7 +119,7 @@
       const goal = l.on && !paused ? 1 : 0;
       l.level += (goal - l.level) * (1 - Math.exp(-dt * 7));
       if (Math.abs(goal - l.level) < 0.004) l.level = goal; else moving = true;
-      if (l.on && !paused) l.shift *= Math.exp(-dt * 2.4);
+      if (l.on && !paused) l.shift *= Math.exp(-dt * 3.2);
     }
     drawStage();
     if (moving && visible) frame = requestAnimationFrame(tick);
@@ -136,8 +136,9 @@
   redraws.push(drawStage);
 
   const status = () => {
-    const n = lanes.filter((l) => l.btn && l.on).length;
-    $("#stage-status").textContent = paused ? "Paused" : n ? `Also playing on ${n} device${n > 1 ? "s" : ""}` : "Playing on one device";
+    const n = lanes.filter((l) => l.on).length;
+    $("#stage-status").textContent = paused ? "Paused" : `Playing on ${n} device${n > 1 ? "s" : ""}`;
+    for (const l of lanes) l.state.textContent = !l.on ? "Off" : paused ? "Paused" : l.btn ? "In step" : "Playing";
   };
   lanes.forEach((l, i) => l.btn && l.btn.addEventListener("click", () => {
     l.on = !l.on;
@@ -157,25 +158,28 @@
 
   // ---------------------------------------------------------------- delay demo
   // The Bluetooth beat is always LATE ms behind. The slider delays the wired one.
-  const LATE = 160, BEAT = 800, SPAN = 2000, LEAD = 60;
+  const LATE = 160, BEAT = 800, SPAN = BEAT * 2, LEAD = 70;
   const bench = $("#bench"), delay = $("#delay"), gap = $("#gap"), beatBtn = $("#beat");
   let audio = null, playing = false, startAt = 0, nextBeat = 0, timer = 0;
 
   const drawLane = (which, late) => {
     const { g, w, h } = fit($(`canvas[data-lane="${which}"]`, bench));
-    const mid = h / 2, step = 7;
+    const mid = h / 2;
+    // Whole bars per beat, counted from the beat itself, so every hit looks the same.
+    const perBeat = Math.round(w / 2 / 7), step = w / 2 / perBeat;
     const together = +delay.value === LATE;
     // While the beat plays, bars behind the playhead are bright.
     const head = playing && !still.matches ? ((audio.currentTime - startAt) * 1000) % (BEAT * 2) + LEAD : Infinity;
     const colour = together ? ink.good : which === "bt" ? ink.accent : ink.text;
     g.lineCap = "round";
     g.lineWidth = 2.5;
-    for (let x = 1.5; x < w; x += step) {
+    for (let x = (((LEAD + late) / SPAN) * w) % step; x < w - 1; x += step) {
+      if (x < 1.5) continue;
       const ms = (x / w) * SPAN;
       let v = 0;
       for (let b = LEAD; b < SPAN; b += BEAT) {
         const d = ms - b - late;
-        if (d >= -8) v = Math.max(v, Math.exp(-Math.max(d, 0) / 95) * (0.8 + 0.2 * Math.cos(d / 11)));
+        if (d >= -1) v = Math.max(v, Math.exp(-Math.max(d, 0) / 95) * (0.8 + 0.2 * Math.cos(d / 11)));
       }
       const y = Math.max(v * (mid - 4), 0.5);
       g.strokeStyle = v < 0.03 ? ink["line-strong"] : alpha(colour, ms <= head ? 1 : 0.4);
@@ -192,7 +196,7 @@
     const d = +delay.value, off = Math.abs(LATE - d);
     delay.style.setProperty("--p", (d / 300) * 100 + "%");
     delay.setAttribute("aria-valuetext", d + " ms");
-    $("#delay-out").textContent = d + " ms";
+    $("#delay-out").textContent = d + " ms delay";
     gap.textContent = off ? off + " ms apart" : "In unison";
     gap.classList.toggle("together", !off);
     drawBench();
@@ -251,6 +255,16 @@
   });
   // Background tabs throttle timers, which would make the beat stumble.
   document.addEventListener("visibilitychange", () => { if (document.hidden && playing) stop(); });
+
+  // ---------------------------------------------------------------- example mixer
+  $$(".mixer input").forEach((el) => {
+    const show = () => {
+      el.style.setProperty("--p", el.value + "%");
+      el.nextElementSibling.textContent = el.value;
+    };
+    el.addEventListener("input", show);
+    show();
+  });
 
   // ---------------------------------------------------------------- copy, start
   $("#copy").addEventListener("click", async (e) => {
