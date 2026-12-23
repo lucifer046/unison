@@ -146,5 +146,6 @@ extra hardware using `pactl load-module module-null-sink sink_name=test1`.
 **Releasing:** bump `Cargo.toml`, update `CHANGELOG.md`, run `cargo test --release` and
 `--diag --tone` on real Windows and Linux hardware, push a `vX.Y.Z` tag, test the files of the
 draft release, publish it. Publishing is what makes apt, the AUR and self-updating copies move.
+(The AUR is not set up yet: it needs the `AUR_SSH_KEY` secret. Then mention it in README and website.)
 
 Next up: macOS.

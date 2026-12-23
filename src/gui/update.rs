@@ -103,7 +103,7 @@ mod imp {
             bail!(
                 "this copy is updated by your package manager:\n  \
                  Debian, Ubuntu:  sudo apt update && sudo apt upgrade\n  \
-                 Arch (AUR):      yay -Syu unison-audio"
+                 Arch:            get the newest PKGBUILD from {RELEASES}"
             );
         };
         ensure!(!PUBLIC_KEY.trim().is_empty(), "this build has no update key");

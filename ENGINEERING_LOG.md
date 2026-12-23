@@ -195,7 +195,7 @@ Old code is readable with `git show <commit>:<path>`, for example
 - **The Linux package is called `unison-audio`,** because `unison` is a file synchroniser in Arch
   and Debian. The whole project took that name in 0.5.0.
 - **Updates:** apt reads the release page itself as a repository (index files are release
-  assets), the AUR package is pushed when a release is published, and only the AppImage and .tar.gz
+  assets), the AUR package is pushed when a release is published (once the `AUR_SSH_KEY` secret exists), and only the AppImage and .tar.gz
   update themselves. Their manifest is signed, because a hash from the same server proves nothing.
 - **Settings are atomics.** The UI writes and the audio thread reads each block, with no locks.
 - **Tests use the real sound card.** Don't judge quality by recording an output's loopback:
@@ -212,6 +212,7 @@ Confirmed:
 - On classic PulseAudio (not PipeWire), a volume or mute done in software also changes what can be
   captured, so the mirrors follow the source (`Backend::capture_ignores_volume`). Undoing it with
   gain would bring up noise, and can't undo a mute.
+- Not on the AUR yet: that needs the owner's AUR account. Until then the release carries a PKGBUILD.
 - The exe is unsigned, so SmartScreen warns people.
 - The exe has no version information in its file properties.
 

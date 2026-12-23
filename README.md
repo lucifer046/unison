@@ -31,9 +31,17 @@ code-signed yet, so Windows may show a "Windows protected your PC" message: choo
 | | Download | Updates |
 |---|---|---|
 | Debian 12+, Ubuntu 22.04+, Mint | the `.deb` from the [latest release](https://github.com/lucifer046/unison-audio/releases/latest), then `sudo apt install ./unison-audio_*.deb` | with `apt upgrade` |
-| Arch, Omarchy, Manjaro | `yay -S unison-audio` (AUR) | with `yay -Syu` |
+| Arch, Omarchy, Manjaro | the [PKGBUILD](https://github.com/lucifer046/unison-audio/releases/latest/download/PKGBUILD) (commands below), or the AppImage | PKGBUILD: repeat the commands. AppImage: by itself |
 | Any | [AppImage](https://github.com/lucifer046/unison-audio/releases/latest/download/unison-audio-x86_64.AppImage): make it executable and open it | by itself |
 | Any | [.tar.gz](https://github.com/lucifer046/unison-audio/releases/latest/download/unison-audio-linux-x86_64.tar.gz): unpack anywhere | by itself |
+
+On Arch, this builds the package and installs it with pacman:
+
+```sh
+mkdir unison-audio && cd unison-audio
+curl -LO https://github.com/lucifer046/unison-audio/releases/latest/download/PKGBUILD
+makepkg -si
+```
 
 The AppImage and .tar.gz look for a new version on GitHub once a day and switch to it the next
 time you open them. `unison-audio --auto-update off` stops that; `--update` does it right away.
