@@ -18,7 +18,7 @@ true, correct it. The code wins over this file.
 
 ## Current state (24 December 2026)
 
-- **App:** 0.5.0, Rust + Slint, on Windows and Linux. macOS has no audio backend yet:
+- **App:** 0.5.0 (released 24 December 2026), Rust + Slint, on Windows and Linux. macOS has no audio backend yet:
   `default_backend()` returns an error there.
 - **Name:** Unison Audio since 0.5.0 (repository, program, package). Releases up to 0.4.1 contain
   `unison.exe`; from 0.5.0 on it is `unison-audio.exe`.
@@ -172,6 +172,7 @@ Old code is readable with `git show <commit>:<path>`, for example
 |---|---|---|---|
 | R1 | The exe contained the builder's home folder path | Rust embeds source and build paths | `--remap-path-prefix` for the home, repo and target folders. Search the exe for your username before publishing. |
 | R2 | The exe could need the Visual C++ runtime | Default dynamic C runtime | `-C target-feature=+crt-static` |
+| R3 | The Arch package failed to link (undefined `aws_lc` symbols) | `makepkg` adds LTO flags to C code, which Rust's linker step can't use | `options=('!lto')` in the PKGBUILD. Build it in a clean `archlinux:base-devel` container before publishing. |
 | W1 | The last beat in the sync demo was cut off | The time span didn't fit whole beats | The span is exactly two beats |
 | W2 | Beats changed shape as the slider moved | Bars sat on a fixed grid, not on the beat | Bars are counted from each beat's start |
 | W3 | The two feature panels' divider lines didn't line up | Each panel sized its own rows | CSS `subgrid` |
