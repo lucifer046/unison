@@ -124,6 +124,7 @@ struct SinkStats {
     frames_played: AtomicU64,
     underruns: AtomicU64,
     frames_dropped: AtomicU64,
+    gaps: AtomicU64,
     level: AtomicU32,
     ratio_ppm: AtomicU32, // (ratio - 1) * 1e6 + 1e6, so it stays unsigned
     queue_frames: AtomicU32,
@@ -140,6 +141,9 @@ pub struct OutputStatus {
     pub frames_played: u64,
     pub underruns: u64,
     pub frames_dropped: u64,
+    /// Times the queue ran empty and silence was played instead. Goes up by one when the
+    /// source falls silent (Windows); while sound keeps playing, each one is audible.
+    pub gaps: u64,
     /// Current drift correction in parts per million (+ = playing faster).
     pub drift_ppm: i64,
     pub queue_ms: f64,
@@ -196,6 +200,7 @@ impl Sink {
             frames_played: s.frames_played.load(Relaxed),
             underruns: s.underruns.load(Relaxed),
             frames_dropped: s.frames_dropped.load(Relaxed),
+            gaps: s.gaps.load(Relaxed),
             drift_ppm: s.ratio_ppm.load(Relaxed) as i64 - 1_000_000,
             queue_ms: s.queue_frames.load(Relaxed) as f64 * 1000.0 / SAMPLE_RATE as f64,
         }
@@ -305,6 +310,9 @@ fn play_loop(
         if produced < n {
             // Source is silent (loopback sends nothing) or hiccuped: play silence.
             out[produced..].fill([0.0; 2]);
+            if starved_frames == 0 {
+                stats.gaps.fetch_add(1, Relaxed);
+            }
             starved_frames += n - produced;
             if starved_frames > target * 4 {
                 ctl.reset();

@@ -1,4 +1,4 @@
-/* Unison website. Colours mirror ui/theme.slint. */
+/* Unison Audio website. Colours mirror ui/theme.slint. */
 :root {
   --bg: #161513; --surface: #1e1c19; --raised: #26241f; --hover: #2b2823;
   --line: #2e2b26; --line-strong: #403b34;
@@ -251,3 +251,10 @@ footer p a:hover { color: var(--text); }
   html { scroll-behavior: auto; }
   *, *::before, *::after { transition: none !important; }
 }
+
+/* Linux downloads */
+.get-main h3 { margin-top: 1.75rem; }
+.linux { list-style: none; margin: .75rem 0 0; padding: 0; }
+.linux li { padding: .6rem 0; border-top: 1px solid var(--line); }
+.linux b { display: block; font-weight: 500; }
+.linux span { color: var(--muted); }

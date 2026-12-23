@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Unison Audio
+GenericName=Multi-output audio
+Comment=Play your computer's sound on several outputs at once
+Exec=unison-audio
+Icon=unison-audio
+Terminal=false
+Categories=AudioVideo;Audio;Mixer;
+Keywords=sound;audio;bluetooth;headphones;speakers;mirror;output;
+StartupWMClass=unison-audio

@@ -1,10 +1,10 @@
-# Unison
+# Unison Audio
 
 Play your computer's sound on **several outputs at the same time**: wired earphones,
 Bluetooth earbuds, speakers, a TV over HDMI. Watch a movie with friends, each on their
 own earphones.
 
-A single small program (about 12 MB, about 40 MB of RAM). Nothing to install.
+A single small program for Windows and Linux (about 12 MB, about 40 MB of RAM).
 
 ## What it does
 
@@ -16,20 +16,34 @@ A single small program (about 12 MB, about 40 MB of RAM). Nothing to install.
 - Devices stay **locked together**: tiny clock differences between devices are corrected
   continuously, so they don't drift apart during a long movie.
 - A live level meter on each device, and a clear message when one is unavailable.
-- Works with any app (browser, VLC, Netflix, games). No drivers or virtual cables on Windows.
+- Works with any app (browser, VLC, Netflix, games). No drivers or virtual cables.
 - Remembers your choices: devices you left on play again next time.
 - Dark and light themes.
 
 ## Run
 
-**Windows:** [download `unison.exe`](https://github.com/lucifer046/unison/releases/latest/download/unison.exe) and open it. The file isn't
+**Windows:** [download `unison-audio.exe`](https://github.com/lucifer046/unison-audio/releases/latest/download/unison-audio.exe) and open it. The file isn't
 code-signed yet, so Windows may show a "Windows protected your PC" message: choose
 **More info**, then **Run anyway**.
 
-To build it yourself, install [Rust](https://rustup.rs) and run:
+**Linux** (64-bit PC, with PipeWire or PulseAudio):
+
+| | Download | Updates |
+|---|---|---|
+| Debian 12+, Ubuntu 22.04+, Mint | the `.deb` from the [latest release](https://github.com/lucifer046/unison-audio/releases/latest), then `sudo apt install ./unison-audio_*.deb` | with `apt upgrade` |
+| Arch, Omarchy, Manjaro | `yay -S unison-audio` (AUR) | with `yay -Syu` |
+| Any | [AppImage](https://github.com/lucifer046/unison-audio/releases/latest/download/unison-audio-x86_64.AppImage): make it executable and open it | by itself |
+| Any | [.tar.gz](https://github.com/lucifer046/unison-audio/releases/latest/download/unison-audio-linux-x86_64.tar.gz): unpack anywhere | by itself |
+
+The AppImage and .tar.gz look for a new version on GitHub once a day and switch to it the next
+time you open them. `unison-audio --auto-update off` stops that; `--update` does it right away.
+
+To build it yourself, install [Rust](https://rustup.rs) and run the line below. On Linux you also
+need the PulseAudio and Fontconfig development files (`libpulse-dev libfontconfig-dev` on Debian,
+`libpulse fontconfig` on Arch).
 
 ```sh
-cargo build --release        # -> target/release/unison.exe
+cargo build --release        # -> target/release/unison-audio (.exe on Windows)
 ```
 
 ## How to use
@@ -49,18 +63,25 @@ the extra devices can be delayed. So make the **Bluetooth device the system defa
 ## Command line
 
 ```sh
-unison --list                       # show devices and their number
-unison --test                       # chime on every device
-unison --cli                        # mirror to every device, no window
-unison --cli --outputs 2,3 --delay 2=120 --volume 3=80
-unison --diag --tone                # health check of every output
+unison-audio --list                       # show devices and their number
+unison-audio --test                       # chime on every device
+unison-audio --cli                        # mirror to every device, no window
+unison-audio --cli --outputs 2,3 --delay 2=120 --volume 3=80
+unison-audio --diag --tone                # health check of every output
 ```
+
+## Good to know on Linux
+
+- Laptop speakers and the headphone socket are usually **one** output that switches between the
+  two, so they can't play at the same time. A USB or Bluetooth device next to them can.
+- Sound effects such as an equaliser stay active. Effects that play into another device are left
+  out of the list, because mirroring to them would create an echo loop.
 
 ## Platform support
 
 | Windows | Linux | macOS |
 |---|---|---|
-| Full support | Coming next (PulseAudio / PipeWire) | Planned; will need a virtual device such as [BlackHole](https://github.com/ExistentialAudio/BlackHole) set as default output |
+| Full support | Full support (PipeWire / PulseAudio) | Planned; will need a virtual device such as [BlackHole](https://github.com/ExistentialAudio/BlackHole) set as default output |
 
 ## What's new
 

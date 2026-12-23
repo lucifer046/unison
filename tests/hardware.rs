@@ -1,12 +1,11 @@
 //! End-to-end tests on the real sound card. Need 2+ output devices; skip otherwise.
-//! They play quiet audio. Run single-threaded (`cargo test -- --test-threads=1`
-//! is set via `.cargo/config.toml`'s alias `cargo hw`) because they share devices.
+//! They play quiet audio, and take turns (a lock) because they share devices.
 
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::{Duration, Instant};
-use unison::backend::{Backend, SAMPLE_RATE, default_backend};
-use unison::devices::DeviceInfo;
-use unison::engine::{Engine, EngineConfig, OutputSettings, SinkState, play_test_tone};
+use unison_audio::backend::{Backend, SAMPLE_RATE, default_backend};
+use unison_audio::devices::DeviceInfo;
+use unison_audio::engine::{Engine, OutputSettings, SinkState, play_test_tone};
 
 static HW: Mutex<()> = Mutex::new(());
 
@@ -111,7 +110,7 @@ fn wait_playing(engine: &Engine, id: &str) {
 fn every_output_plays_full_rate_without_glitches() {
     let Some(r) = rig() else { return };
     let _tone = SourceTone::start(r.backend.clone(), r.source.id.clone());
-    let engine = Engine::new(r.backend.clone(), EngineConfig::default());
+    let engine = Engine::new(r.backend.clone(), r.backend.engine_config());
     for d in &r.outputs {
         engine.add_output(d.clone(), quiet());
     }
@@ -129,8 +128,9 @@ fn every_output_plays_full_rate_without_glitches() {
         let rate = (o.frames_played - b.frames_played) as f64 / secs;
         let under = o.underruns - b.underruns;
         let dropped = o.frames_dropped - b.frames_dropped;
+        let gaps = o.gaps - b.gaps;
         eprintln!(
-            "{}: {rate:.0} f/s, underruns {under}, dropped {dropped}, drift {} ppm, queue {:.1} ms",
+            "{}: {rate:.0} f/s, underruns {under}, gaps {gaps}, dropped {dropped}, drift {} ppm, queue {:.1} ms",
             o.name, o.drift_ppm, o.queue_ms
         );
         assert!(
@@ -140,6 +140,7 @@ fn every_output_plays_full_rate_without_glitches() {
         );
         assert_eq!(under, 0, "{} underran", o.name);
         assert_eq!(dropped, 0, "{} dropped audio", o.name);
+        assert_eq!(gaps, 0, "{} had gaps in the sound", o.name);
         assert!(o.level > 0.0, "{} meter shows no signal", o.name);
     }
     assert!(engine.capture_error().is_none());
@@ -150,7 +151,7 @@ fn every_output_plays_full_rate_without_glitches() {
 fn queue_stays_locked_near_target() {
     let Some(r) = rig() else { return };
     let _tone = SourceTone::start(r.backend.clone(), r.source.id.clone());
-    let cfg = EngineConfig::default();
+    let cfg = r.backend.engine_config();
     let engine = Engine::new(r.backend.clone(), cfg);
     let out = r.outputs[0].clone();
     engine.add_output(out.clone(), quiet());
@@ -172,7 +173,7 @@ fn queue_stays_locked_near_target() {
 fn settings_change_live_and_outputs_add_remove() {
     let Some(r) = rig() else { return };
     let _tone = SourceTone::start(r.backend.clone(), r.source.id.clone());
-    let engine = Engine::new(r.backend.clone(), EngineConfig::default());
+    let engine = Engine::new(r.backend.clone(), r.backend.engine_config());
     engine.start(&r.source.id);
     let out = r.outputs[0].clone();
     let settings = quiet();
@@ -199,7 +200,7 @@ fn settings_change_live_and_outputs_add_remove() {
 #[test]
 fn source_is_never_mirrored_to_itself() {
     let Some(r) = rig() else { return };
-    let engine = Engine::new(r.backend.clone(), EngineConfig::default());
+    let engine = Engine::new(r.backend.clone(), r.backend.engine_config());
     engine.add_output(r.source.clone(), quiet());
     engine.start(&r.source.id);
     assert!(engine.output(&r.source.id).is_none());

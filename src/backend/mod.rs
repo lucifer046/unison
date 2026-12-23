@@ -4,14 +4,19 @@
 //! on the thread that called `open_*` (COM objects are not shared across threads).
 //!
 //! * Windows: WASAPI, event-driven (`windows.rs`).
-//! * Linux: PulseAudio / PipeWire (TODO, `<sink>.monitor` for capture).
+//! * Linux: PulseAudio protocol, also spoken by PipeWire (`linux.rs`, `routing.rs`).
 //! * macOS: CoreAudio has no loopback; needs a virtual device such as BlackHole.
 
 use crate::devices::DeviceInfo;
 use crate::dsp::Frame;
+use crate::engine::EngineConfig;
 use anyhow::Result;
 use std::sync::Arc;
 
+#[cfg(target_os = "linux")]
+pub mod linux;
+#[cfg(target_os = "linux")]
+pub mod routing;
 #[cfg(windows)]
 pub mod windows;
 
@@ -55,6 +60,10 @@ pub trait Backend: Send + Sync {
     /// Call once at the start of every thread that opens streams.
     fn thread_init(&self);
     fn supports_loopback(&self) -> bool;
+    /// Buffer sizes that suit this OS's audio system.
+    fn engine_config(&self) -> EngineConfig {
+        EngineConfig::default()
+    }
 }
 
 pub fn default_backend() -> Result<Arc<dyn Backend>> {
@@ -62,8 +71,12 @@ pub fn default_backend() -> Result<Arc<dyn Backend>> {
     {
         Ok(Arc::new(windows::WasapiBackend::new()))
     }
-    #[cfg(not(windows))]
+    #[cfg(target_os = "linux")]
     {
-        anyhow::bail!("No audio backend for this OS yet (Linux/macOS are next)")
+        Ok(Arc::new(linux::PulseBackend::new()?))
+    }
+    #[cfg(not(any(windows, target_os = "linux")))]
+    {
+        anyhow::bail!("No audio backend for this OS yet (macOS is next)")
     }
 }

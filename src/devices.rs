@@ -1,7 +1,7 @@
 //! Output-device model and classification (Bluetooth / wired / speakers / ...).
 //!
 //! Pure logic: no OS calls, fully unit-tested. The backend supplies
-//! [`PlatformHints`] (Windows registry facts) that make classification reliable.
+//! [`PlatformHints`] (Windows registry facts, Linux sink facts) that make classification reliable.
 
 use regex::Regex;
 use std::sync::LazyLock;
@@ -168,7 +168,7 @@ pub fn pretty_name(name: &str) -> (String, String) {
 }
 
 static CHIP_NAME: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"(?i)realtek|high definition audio|nvidia|intel|\bamd\b|conexant|cirrus|smart sound|usb audio|audio device|\(r\)")
+    Regex::new(r"(?i)realtek|high definition audio|nvidia|intel|\bamd\b|conexant|cirrus|smart sound|usb audio|audio device|\(r\)|audio controller|built-in audio")
         .unwrap()
 });
 
@@ -285,6 +285,10 @@ mod tests {
         assert_eq!(
             d("Headphones (Realtek(R) Audio)", Wired),
             ("Headphones".into(), "Realtek Audio".into())
+        );
+        assert_eq!(
+            d("Speakers (Ryzen HD Audio Controller)", Speakers),
+            ("Speakers".into(), "Ryzen HD Audio Controller".into())
         );
         assert_eq!(
             d("Headphones (Aurora Buds 2)", Bluetooth),

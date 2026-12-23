@@ -2,24 +2,29 @@
 
 use crate::backend::{Backend, SAMPLE_RATE};
 use crate::devices::DeviceInfo;
-use crate::engine::{Engine, EngineConfig, OutputSettings, play_test_tone};
+use crate::engine::{Engine, OutputSettings, play_test_tone};
+use crate::gui::{platform, store::Store, update};
 use anyhow::{Context, Result, bail};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 pub const HELP: &str = "\
-Unison: play your computer's sound on several outputs at once.
+Unison Audio: play your computer's sound on several outputs at once.
 
 USAGE:
-  unison                          open the app
-  unison --list [--ids]           list output devices (with endpoint ids)
-  unison --test [N ...]           play a chime on devices N (default: all)
-  unison --cli --outputs 1,3 [--delay 1=120] [--volume 3=80]
+  unison-audio                    open the app
+  unison-audio --list [--ids]     list output devices (with endpoint ids)
+  unison-audio --test [N ...]     play a chime on devices N (default: all)
+  unison-audio --cli --outputs 1,3 [--delay 1=120] [--volume 3=80]
                                   mirror the default output to devices 1 and 3
                                   (no --outputs: every other device)
-  unison --diag [--seconds S] [--tone]
+  unison-audio --diag [--seconds S] [--tone]
                                   health check: frames/s, underruns, drift per output
                                   (--tone plays a very quiet tone on the source meanwhile)
+  unison-audio --update           get the newest version now (Linux AppImage and .tar.gz)
+  unison-audio --auto-update on|off
+                                  the same, once a day by itself (on unless turned off)
+  unison-audio --version
 ";
 
 pub enum Mode {
@@ -38,6 +43,9 @@ pub enum Mode {
         seconds: u64,
         tone: bool,
     },
+    Update,
+    AutoUpdate(bool),
+    Version,
 }
 
 pub fn parse(args: &[String]) -> Result<Mode> {
@@ -57,6 +65,13 @@ pub fn parse(args: &[String]) -> Result<Mode> {
     };
     match first.as_str() {
         "-h" | "--help" => Ok(Mode::Help),
+        "-V" | "--version" => Ok(Mode::Version),
+        "--update" => Ok(Mode::Update),
+        "--auto-update" => match it.next().map(String::as_str) {
+            Some("on") => Ok(Mode::AutoUpdate(true)),
+            Some("off") => Ok(Mode::AutoUpdate(false)),
+            _ => bail!("--auto-update needs on or off"),
+        },
         "--list" => Ok(Mode::List {
             ids: it.any(|a| a == "--ids"),
         }),
@@ -107,6 +122,23 @@ fn pick(devices: &[DeviceInfo], idx: &[usize]) -> Result<Vec<DeviceInfo>> {
         .collect()
 }
 
+pub fn update() -> Result<()> {
+    let outcome = update::update()?;
+    let up_to_date = || format!("Version {} is the newest.", env!("CARGO_PKG_VERSION"));
+    println!("{}", outcome.notice().unwrap_or_else(up_to_date));
+    Ok(())
+}
+
+pub fn set_auto_update(on: bool) {
+    let mut store = Store::open(platform::config_file());
+    store.data.auto_update = Some(on);
+    store.save();
+    println!("Automatic updates are {}.", if on { "on" } else { "off" });
+    if !update::self_updating() {
+        println!("(This copy does not update itself, so that has no effect here.)");
+    }
+}
+
 pub fn list(backend: &dyn Backend, ids: bool) -> Result<()> {
     for (i, d) in backend.list_outputs()?.iter().enumerate() {
         let mark = if d.is_default { "  (default, the source)" } else { "" };
@@ -150,7 +182,8 @@ pub fn mirror(
         .find(|d| d.is_default)
         .context("no default output")?
         .clone();
-    let engine = Engine::new(backend, EngineConfig::default());
+    let cfg = backend.engine_config();
+    let engine = Engine::new(backend, cfg);
     let all: Vec<usize> = (1..=devices.len()).filter(|&i| !devices[i - 1].is_default).collect();
     let outputs = if outputs.is_empty() { &all[..] } else { outputs };
     for (i, d) in outputs.iter().zip(pick(&devices, outputs)?) {
@@ -183,7 +216,8 @@ pub fn diag(backend: Arc<dyn Backend>, seconds: u64, tone: bool) -> Result<bool>
         .context("no default output")?
         .clone();
     let _tone = tone.then(|| QuietTone::start(backend.clone(), source.id.clone()));
-    let engine = Engine::new(backend, EngineConfig::default());
+    let cfg = backend.engine_config();
+    let engine = Engine::new(backend, cfg);
     for d in devices.iter().filter(|d| !d.is_default) {
         engine.add_output(d.clone(), OutputSettings::new(0.0, 0)); // silent: health only
     }
@@ -205,10 +239,11 @@ pub fn diag(backend: Arc<dyn Backend>, seconds: u64, tone: bool) -> Result<bool>
         for o in &now {
             let p = prev.iter().find(|p| p.id == o.id).unwrap_or(o);
             println!(
-                "  {:<34} {:>6.0} f/s  underruns {:>2}  dropped {:>5}  drift {:>+6} ppm  queue {:>5.1} ms",
+                "  {:<34} {:>6.0} f/s  underruns {:>2}  gaps {:>2}  dropped {:>5}  drift {:>+6} ppm  queue {:>5.1} ms",
                 truncate(&o.name, 34),
                 (o.frames_played - p.frames_played) as f64 / dt,
                 o.underruns - p.underruns,
+                o.gaps - p.gaps,
                 o.frames_dropped - p.frames_dropped,
                 o.drift_ppm,
                 o.queue_ms
@@ -226,11 +261,12 @@ pub fn diag(backend: Arc<dyn Backend>, seconds: u64, tone: bool) -> Result<bool>
         let ok = (rate - SAMPLE_RATE as f64).abs() < 1000.0 && o.underruns == s.underruns && o.error.is_none();
         healthy &= ok;
         println!(
-            "  {} {:<34} {:>6.0} f/s  underruns {}  dropped {}{}",
+            "  {} {:<34} {:>6.0} f/s  underruns {}  gaps {}  dropped {}{}",
             if ok { "OK  " } else { "FAIL" },
             truncate(&o.name, 34),
             rate,
             o.underruns - s.underruns,
+            o.gaps - s.gaps,
             o.frames_dropped - s.frames_dropped,
             o.error.map(|e| format!("  error: {e}")).unwrap_or_default()
         );

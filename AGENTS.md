@@ -1,4 +1,4 @@
-# Unison: instructions for AI agents
+# Unison Audio: instructions for AI agents
 
 The full guide (commands, architecture, layout, rules) is in [CLAUDE.md](CLAUDE.md). Read it first.
 Then read [ENGINEERING_LOG.md](ENGINEERING_LOG.md): bugs fixed and their causes, decisions, open issues.

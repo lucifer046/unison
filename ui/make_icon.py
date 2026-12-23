@@ -1,4 +1,4 @@
-"""Regenerate ui/unison.ico (the exe icon) to match ui/logo.svg.
+"""Regenerate ui/unison-audio.ico (the exe icon) to match ui/logo.svg.
 
     python ui/make_icon.py
 
@@ -37,6 +37,6 @@ for y in (6.5, 12, 17.5):
     for x, yy in wave(y):  # a dense chain of discs = a clean round-capped stroke
         d.ellipse((x - w / 2, yy - w / 2, x + w / 2, yy + w / 2), fill=AMBER)
 
-out = Path(__file__).with_name("unison.ico")
+out = Path(__file__).with_name("unison-audio.ico")
 img.save(out, sizes=[(16, 16), (20, 20), (24, 24), (32, 32), (40, 40), (48, 48), (64, 64), (128, 128), (256, 256)])
 print("wrote", out)

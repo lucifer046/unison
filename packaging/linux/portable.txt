@@ -1,0 +1,3 @@
+This copy of Unison Audio updates itself: once a day it looks for a new version on GitHub.
+Turn that off with:  ./unison-audio --auto-update off
+(The program looks for this file, so keep the two together.)

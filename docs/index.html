@@ -3,28 +3,28 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Unison: play your computer’s sound on every output at once</title>
-<meta name="description" content="Unison plays your computer’s sound on several outputs at the same time: wired earphones, Bluetooth buds, speakers, a TV. Free and open source for Windows.">
+<title>Unison Audio: play your computer’s sound on every output at once</title>
+<meta name="description" content="Unison Audio plays your computer’s sound on several outputs at the same time: wired earphones, Bluetooth buds, speakers, a TV. Free and open source for Windows and Linux.">
 <meta name="color-scheme" content="dark light">
 <meta name="theme-color" content="#161513">
-<link rel="canonical" href="https://lucifer046.github.io/unison/">
+<link rel="canonical" href="https://lucifer046.github.io/unison-audio/">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="Unison">
-<meta property="og:title" content="Unison: one sound, every output">
-<meta property="og:description" content="Play your computer’s sound on earphones, Bluetooth buds, speakers and the TV at the same time. Free for Windows.">
-<meta property="og:url" content="https://lucifer046.github.io/unison/">
-<meta property="og:image" content="https://lucifer046.github.io/unison/assets/og.png">
+<meta property="og:site_name" content="Unison Audio">
+<meta property="og:title" content="Unison Audio: one sound, every output">
+<meta property="og:description" content="Play your computer’s sound on earphones, Bluetooth buds, speakers and the TV at the same time. Free for Windows and Linux.">
+<meta property="og:url" content="https://lucifer046.github.io/unison-audio/">
+<meta property="og:image" content="https://lucifer046.github.io/unison-audio/assets/og.png">
 <meta property="og:image:type" content="image/png">
 <meta property="og:image:width" content="1280">
 <meta property="og:image:height" content="640">
-<meta property="og:image:alt" content="Unison. One sound, every output. Three identical sound waves run in step.">
+<meta property="og:image:alt" content="Unison Audio. One sound, every output. Three identical sound waves run in step.">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:image" content="https://lucifer046.github.io/unison/assets/og.png">
+<meta name="twitter:image" content="https://lucifer046.github.io/unison-audio/assets/og.png">
 <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
 <script>
   // Set the theme before first paint.
   (function () {
-    var t; try { t = localStorage.getItem("unison-theme"); } catch (e) {}
+    var t; try { t = localStorage.getItem("unison-audio-theme"); } catch (e) {}
     document.documentElement.dataset.theme = t || (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark");
   })();
 </script>
@@ -55,7 +55,7 @@
 </svg>
 
 <header class="bar wrap">
-  <a class="brand" href="#main"><svg class="icon" aria-hidden="true"><use href="#i-logo"/></svg>Unison</a>
+  <a class="brand" href="#main"><svg class="icon" aria-hidden="true"><use href="#i-logo"/></svg>Unison Audio</a>
   <nav aria-label="Main">
     <a href="#app">The app</a>
     <a href="#sync">Sync</a>
@@ -73,8 +73,8 @@
       <div class="hero-side">
         <p>Your computer’s sound on earphones, Bluetooth buds, speakers and the TV, all at the same time. Share a film, each on your own earphones.</p>
         <p class="actions">
-          <a class="btn primary" href="https://github.com/lucifer046/unison/releases/latest/download/unison.exe">Download for Windows</a>
-          <a class="btn" href="https://github.com/lucifer046/unison">View on GitHub</a>
+          <a class="btn primary" href="https://github.com/lucifer046/unison-audio/releases/latest/download/unison-audio.exe">Download for Windows</a>
+          <a class="btn" href="#download">Get it for Linux</a>
         </p>
       </div>
     </div>
@@ -115,16 +115,16 @@
     </div>
     <figure class="window">
       <div class="titlebar" aria-hidden="true">
-        <svg class="icon"><use href="#i-logo"/></svg><span>Unison</span>
+        <svg class="icon"><use href="#i-logo"/></svg><span>Unison Audio</span>
         <svg class="wincontrols" viewBox="0 0 92 12"><path d="M1 6H11M41 1H51V11H41ZM81 1L91 11M91 1L81 11"/></svg>
       </div>
       <picture class="on-dark">
         <source media="(max-width: 640px)" srcset="assets/compact-dark.webp" width="920" height="1220">
-        <img src="assets/app-dark.webp" width="2160" height="1160" loading="lazy" alt="The Unison window in its dark theme. Headphones are the source, and Bluetooth buds, speakers and a monitor each have a switch, a volume slider, a delay slider and a live level meter.">
+        <img src="assets/app-dark.webp" width="2160" height="1160" loading="lazy" alt="The Unison Audio window in its dark theme. Headphones are the source, and Bluetooth buds, speakers and a monitor each have a switch, a volume slider, a delay slider and a live level meter.">
       </picture>
       <picture class="on-light">
         <source media="(max-width: 640px)" srcset="assets/compact-light.webp" width="920" height="1220">
-        <img src="assets/app-light.webp" width="2160" height="1160" loading="lazy" alt="The Unison window in its light theme. Headphones are the source, and Bluetooth buds, speakers and a monitor each have a switch, a volume slider, a delay slider and a live level meter.">
+        <img src="assets/app-light.webp" width="2160" height="1160" loading="lazy" alt="The Unison Audio window in its light theme. Headphones are the source, and Bluetooth buds, speakers and a monitor each have a switch, a volume slider, a delay slider and a live level meter.">
       </picture>
     </figure>
   </section>
@@ -165,11 +165,11 @@
         <div class="drift">
           <p>Left alone</p>
           <svg viewBox="0 0 480 64" preserveAspectRatio="none" aria-hidden="true"><path class="a" d="M0 32.0L3 27.7L6 23.5L9 19.5L12 16.0L15 12.9L18 10.5L21 8.9L24 8.1L27 8.1L30 9.0L33 10.7L36 13.1L39 16.2L42 19.9L45 23.9L48 28.1L51 32.5L54 36.7L57 40.7L60 44.4L63 47.5L66 50.0L69 51.8L72 52.9L75 53.2L78 52.7L81 51.6L84 49.8L87 47.4L90 44.6L93 41.5L96 38.1L99 34.7L102 31.3L105 28.0L108 25.1L111 22.5L114 20.3L117 18.7L120 17.5L123 17.0L126 16.9L129 17.4L132 18.3L135 19.7L138 21.4L141 23.4L144 25.6L147 28.0L150 30.4L153 32.8L156 35.1L159 37.2L162 39.1L165 40.8L168 42.1L171 43.1L174 43.8L177 44.0L180 43.9L183 43.3L186 42.4L189 41.1L192 39.6L195 37.7L198 35.6L201 33.3L204 30.9L207 28.5L210 26.1L213 23.9L216 21.8L219 20.0L222 18.5L225 17.4L228 16.9L231 16.8L234 17.2L237 18.3L240 19.8L243 21.9L246 24.4L249 27.3L252 30.5L255 33.9L258 37.3L261 40.8L264 44.0L267 46.9L270 49.4L273 51.3L276 52.7L279 53.3L282 53.1L285 52.2L288 50.6L291 48.2L294 45.2L297 41.7L300 37.7L303 33.5L306 29.1L309 24.8L312 20.7L315 17.0L318 13.8L321 11.2L324 9.3L327 8.3L330 8.0L333 8.7L336 10.1L339 12.3L342 15.2L345 18.7L348 22.6L351 26.7L354 31.0L357 35.2L360 39.3L363 43.0L366 46.2L369 48.9L372 50.8L375 52.1L378 52.6L381 52.4L384 51.5L387 49.9L390 47.8L393 45.2L396 42.2L399 39.0L402 35.7L405 32.4L408 29.2L411 26.3L414 23.6L417 21.4L420 19.6L423 18.4L426 17.6L429 17.4L432 17.7L435 18.4L438 19.6L441 21.1L444 23.0L447 25.0L450 27.3L453 29.6L456 32.0L459 34.3L462 36.4L465 38.4L468 40.2L471 41.6L474 42.8L477 43.6L480 44.0"/><path class="b" d="M0 32.0L3 27.8L6 23.7L9 19.8L12 16.3L15 13.4L18 11.0L21 9.2L24 8.2L27 8.0L30 8.6L33 9.9L36 11.9L39 14.5L42 17.6L45 21.2L48 25.1L51 29.1L54 33.1L57 37.1L60 40.8L63 44.1L66 47.0L69 49.4L72 51.1L75 52.2L78 52.7L81 52.5L84 51.7L87 50.4L90 48.5L93 46.2L96 43.6L99 40.7L102 37.7L105 34.6L108 31.6L111 28.7L114 26.1L117 23.7L120 21.7L123 20.1L126 18.9L129 18.1L132 17.8L135 17.8L138 18.3L141 19.2L144 20.3L147 21.8L150 23.5L153 25.4L156 27.4L159 29.4L162 31.5L165 33.6L168 35.6L171 37.5L174 39.2L177 40.7L180 42.0L183 43.0L186 43.7L189 44.2L192 44.3L195 44.0L198 43.5L201 42.6L204 41.3L207 39.8L210 38.0L213 36.0L216 33.8L219 31.5L222 29.0L225 26.6L228 24.2L231 21.9L234 19.8L237 18.0L240 16.5L243 15.4L246 14.7L249 14.5L252 14.9L255 15.7L258 17.1L261 18.9L264 21.3L267 24.0L270 27.1L273 30.4L276 33.9L279 37.4L282 40.9L285 44.2L288 47.2L291 49.9L294 52.1L297 53.8L300 54.9L303 55.3L306 55.0L309 54.1L312 52.6L315 50.4L318 47.7L321 44.5L324 40.9L327 37.1L330 33.2L333 29.2L336 25.3L339 21.6L342 18.3L345 15.4L348 13.0L351 11.2L354 9.9L357 9.4L360 9.5L363 10.2L366 11.5L369 13.3L372 15.7L375 18.4L378 21.4L381 24.6L384 27.9L387 31.3L390 34.5L393 37.5L396 40.3L399 42.7L402 44.7L405 46.3L408 47.4L411 48.1L414 48.3L417 48.0L420 47.4L423 46.3L426 44.9L429 43.2L432 41.3L435 39.2L438 37.0L441 34.8L444 32.6L447 30.4L450 28.4L453 26.5L456 24.8L459 23.3L462 22.1L465 21.1L468 20.5L471 20.1L474 20.0L477 20.2L480 20.7"/></svg>
-          <p>With Unison</p>
+          <p>With Unison Audio</p>
           <svg viewBox="0 0 480 64" preserveAspectRatio="none" aria-hidden="true"><path class="a wide" d="M0 32.0L3 27.7L6 23.5L9 19.5L12 16.0L15 12.9L18 10.5L21 8.9L24 8.1L27 8.1L30 9.0L33 10.7L36 13.1L39 16.2L42 19.9L45 23.9L48 28.1L51 32.5L54 36.7L57 40.7L60 44.4L63 47.5L66 50.0L69 51.8L72 52.9L75 53.2L78 52.7L81 51.6L84 49.8L87 47.4L90 44.6L93 41.5L96 38.1L99 34.7L102 31.3L105 28.0L108 25.1L111 22.5L114 20.3L117 18.7L120 17.5L123 17.0L126 16.9L129 17.4L132 18.3L135 19.7L138 21.4L141 23.4L144 25.6L147 28.0L150 30.4L153 32.8L156 35.1L159 37.2L162 39.1L165 40.8L168 42.1L171 43.1L174 43.8L177 44.0L180 43.9L183 43.3L186 42.4L189 41.1L192 39.6L195 37.7L198 35.6L201 33.3L204 30.9L207 28.5L210 26.1L213 23.9L216 21.8L219 20.0L222 18.5L225 17.4L228 16.9L231 16.8L234 17.2L237 18.3L240 19.8L243 21.9L246 24.4L249 27.3L252 30.5L255 33.9L258 37.3L261 40.8L264 44.0L267 46.9L270 49.4L273 51.3L276 52.7L279 53.3L282 53.1L285 52.2L288 50.6L291 48.2L294 45.2L297 41.7L300 37.7L303 33.5L306 29.1L309 24.8L312 20.7L315 17.0L318 13.8L321 11.2L324 9.3L327 8.3L330 8.0L333 8.7L336 10.1L339 12.3L342 15.2L345 18.7L348 22.6L351 26.7L354 31.0L357 35.2L360 39.3L363 43.0L366 46.2L369 48.9L372 50.8L375 52.1L378 52.6L381 52.4L384 51.5L387 49.9L390 47.8L393 45.2L396 42.2L399 39.0L402 35.7L405 32.4L408 29.2L411 26.3L414 23.6L417 21.4L420 19.6L423 18.4L426 17.6L429 17.4L432 17.7L435 18.4L438 19.6L441 21.1L444 23.0L447 25.0L450 27.3L453 29.6L456 32.0L459 34.3L462 36.4L465 38.4L468 40.2L471 41.6L474 42.8L477 43.6L480 44.0"/><path class="b" d="M0 32.0L3 27.7L6 23.5L9 19.5L12 16.0L15 12.9L18 10.5L21 8.9L24 8.1L27 8.1L30 9.0L33 10.7L36 13.1L39 16.2L42 19.9L45 23.9L48 28.1L51 32.5L54 36.7L57 40.7L60 44.4L63 47.5L66 50.0L69 51.8L72 52.9L75 53.2L78 52.7L81 51.6L84 49.8L87 47.4L90 44.6L93 41.5L96 38.1L99 34.7L102 31.3L105 28.0L108 25.1L111 22.5L114 20.3L117 18.7L120 17.5L123 17.0L126 16.9L129 17.4L132 18.3L135 19.7L138 21.4L141 23.4L144 25.6L147 28.0L150 30.4L153 32.8L156 35.1L159 37.2L162 39.1L165 40.8L168 42.1L171 43.1L174 43.8L177 44.0L180 43.9L183 43.3L186 42.4L189 41.1L192 39.6L195 37.7L198 35.6L201 33.3L204 30.9L207 28.5L210 26.1L213 23.9L216 21.8L219 20.0L222 18.5L225 17.4L228 16.9L231 16.8L234 17.2L237 18.3L240 19.8L243 21.9L246 24.4L249 27.3L252 30.5L255 33.9L258 37.3L261 40.8L264 44.0L267 46.9L270 49.4L273 51.3L276 52.7L279 53.3L282 53.1L285 52.2L288 50.6L291 48.2L294 45.2L297 41.7L300 37.7L303 33.5L306 29.1L309 24.8L312 20.7L315 17.0L318 13.8L321 11.2L324 9.3L327 8.3L330 8.0L333 8.7L336 10.1L339 12.3L342 15.2L345 18.7L348 22.6L351 26.7L354 31.0L357 35.2L360 39.3L363 43.0L366 46.2L369 48.9L372 50.8L375 52.1L378 52.6L381 52.4L384 51.5L387 49.9L390 47.8L393 45.2L396 42.2L399 39.0L402 35.7L405 32.4L408 29.2L411 26.3L414 23.6L417 21.4L420 19.6L423 18.4L426 17.6L429 17.4L432 17.7L435 18.4L438 19.6L441 21.1L444 23.0L447 25.0L450 27.3L453 29.6L456 32.0L459 34.3L462 36.4L465 38.4L468 40.2L471 41.6L474 42.8L477 43.6L480 44.0"/></svg>
         </div>
         <h3>Stays locked together</h3>
-        <p>No two devices keep exactly the same time. Unison corrects the difference continuously, so nothing drifts apart during a long film.</p>
+        <p>No two devices keep exactly the same time. Unison Audio corrects the difference continuously, so nothing drifts apart during a long film.</p>
       </article>
 
       <article class="panel feature">
@@ -179,12 +179,12 @@
           <div><svg class="icon" aria-hidden="true"><use href="#i-speaker"/></svg><input type="range" min="0" max="100" value="25" aria-label="Example volume, speakers"><output>25</output></div>
         </div>
         <h3>A volume for each device</h3>
-        <p>The sliders are the system’s own volume, so they match the Windows mixer and the buttons on your headset.</p>
+        <p>The sliders are the system’s own volume, so they match the system mixer and the buttons on your headset.</p>
       </article>
     </div>
 
     <ul class="notes">
-      <li><h3>Works with any app</h3><p>Browser, VLC, Netflix, games. No drivers or virtual cables on Windows.</p></li>
+      <li><h3>Works with any app</h3><p>Browser, VLC, Netflix, games. No drivers or virtual cables.</p></li>
       <li><h3>Nothing to install</h3><p>There is no installer and no account. Open the file and it runs.</p></li>
       <li><h3>Remembers your setup</h3><p>Devices you left on play again next time, at the volume and delay you chose.</p></li>
     </ul>
@@ -193,14 +193,20 @@
   <section class="get wrap" id="download" aria-labelledby="h-get">
     <div class="panel get-panel">
       <div class="get-main">
-        <h2 id="h-get">Download Unison</h2>
-        <p class="lead">Free, for Windows. Save the file anywhere and open it.</p>
-        <p class="actions"><a class="btn primary" href="https://github.com/lucifer046/unison/releases/latest/download/unison.exe">Download for Windows</a><span>unison.exe, 12 MB</span></p>
+        <h2 id="h-get">Download Unison Audio</h2>
+        <p class="lead">Free, for Windows and Linux. On Windows, save the file anywhere and open it.</p>
+        <p class="actions"><a class="btn primary" href="https://github.com/lucifer046/unison-audio/releases/latest/download/unison-audio.exe">Download for Windows</a><span>unison-audio.exe, 12 MB</span></p>
         <p class="note"><svg class="icon" aria-hidden="true"><use href="#i-info"/></svg><span>The file isn’t code-signed yet, so Windows may say it protected your PC. If you downloaded it from here, choose <b>More info</b>, then <b>Run anyway</b>.</span></p>
+        <h3>Linux</h3>
+        <ul class="linux">
+          <li><b>Debian, Ubuntu, Mint</b><span>Install the <a href="https://github.com/lucifer046/unison-audio/releases/latest">.deb from the latest release</a>. It updates with your system.</span></li>
+          <li><b>Arch, Omarchy</b><span>Install <code>unison-audio</code> from the AUR. It updates with <code>yay -Syu</code>.</span></li>
+          <li><b>Any other</b><span>Get the <a href="https://github.com/lucifer046/unison-audio/releases/latest/download/unison-audio-x86_64.AppImage">AppImage</a> or the <a href="https://github.com/lucifer046/unison-audio/releases/latest/download/unison-audio-linux-x86_64.tar.gz">.tar.gz</a>. Both update themselves.</span></li>
+        </ul>
       </div>
       <ul class="platforms" aria-label="Where it runs">
         <li class="ready"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><b>Windows</b><span>Full support</span></li>
-        <li><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg><b>Linux</b><span>Coming next</span></li>
+        <li class="ready"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><b>Linux</b><span>Full support</span></li>
         <li><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg><b>macOS</b><span>Planned</span></li>
       </ul>
     </div>
@@ -210,29 +216,29 @@
     <div class="wrap">
       <div class="split">
         <h2 id="h-dev"><span>For developers.</span> <span>See how it works.</span></h2>
-        <p class="lead">Unison is open source under the MIT license. It’s written in Rust, with a Slint interface and Windows’ own audio system, WASAPI.</p>
+        <p class="lead">Unison Audio is open source under the MIT license. It’s written in Rust, with a Slint interface and each system’s own audio: WASAPI on Windows, PipeWire or PulseAudio on Linux.</p>
       </div>
 
       <div class="panel dev-panel">
         <div class="path-head"><h3>How sound reaches your other devices</h3><p>About 45 ms</p></div>
         <svg class="path" viewBox="0 0 900 72" preserveAspectRatio="none" aria-hidden="true"><path class="src" d="M5 20.3V51.7M15 13.2V58.8M25 7.9V64.1M35 5.3V66.7M45 5.8V66.2M55 9.5V62.5M65 15.8V56.2M75 23.6V48.4M85 32.0V40.0M95 24.4V47.6M105 18.4V53.6M115 14.6V57.4M125 13.2V58.8M135 13.9V58.1M145 16.4V55.6M155 20.1V51.9M165 24.6V47.4M175 29.4V42.6M185 29.7V42.3M195 24.9V47.1"/><path class="out" d="M205 20.6V51.4M215 17.0V55.0M225 14.6V57.4M235 13.8V58.2M245 15.0V57.0M255 18.6V53.4M265 24.3V47.7M275 31.6V40.4M285 24.2V47.8M295 16.3V55.7M305 9.9V62.1M315 6.0V66.0M325 5.1V66.9M335 7.4V64.6M345 12.6V59.4M355 19.6V52.4M365 27.6V44.4M375 28.8V43.2M385 22.3V49.7M395 17.7V54.3M405 15.2V56.8M415 14.8V57.2M425 16.1V55.9M435 18.8V53.2M445 22.5V49.5M455 26.8V45.2M465 31.6V40.4M475 27.4V44.6M485 22.4V49.6M495 17.9V54.1M505 14.4V57.6M515 12.4V59.6M525 12.4V59.6M535 15.0V57.0M545 20.0V52.0M555 27.1V44.9M565 28.6V43.4M575 20.2V51.8M585 12.9V59.1M595 7.7V64.3M605 5.5V66.5M615 6.4V65.6M625 10.2V61.8M635 16.3V55.7M645 23.6V48.4M655 31.1V40.9M665 26.2V45.8M675 21.0V51.0M685 17.6V54.4M695 16.1V55.9M705 16.3V55.7M715 17.9V54.1M725 20.6V51.4M735 24.3V47.7M745 28.8V43.2M755 30.1V41.9M765 24.7V47.3M775 19.4V52.6M785 14.8V57.2M795 11.6V60.4M805 10.4V61.6M815 11.8V60.2M825 15.9V56.1M835 22.4V49.6M845 30.6V41.4M855 24.7V47.3M865 16.6V55.4M875 10.4V61.6M885 6.8V65.2M895 6.4V65.6"/><path class="cut" d="M200 0V72M500 0V72"/></svg>
         <ol class="stages">
-          <li><p><b>Capture</b><span>10 ms</span></p><p>Picks up what Windows is playing.</p></li>
+          <li><p><b>Capture</b><span>10 ms</span></p><p>Picks up what your computer is playing.</p></li>
           <li><p><b>Queue</b><span>15 ms</span></p><p>Plays up to 0.5% faster or slower, so devices never drift apart.</p></li>
           <li><p><b>Output</b><span>20 ms</span></p><p>Each device asks for sound when it’s ready, on its own thread. One failing never stops the rest.</p></li>
         </ol>
         <div class="build">
-          <div class="code-head"><h3>Build it on Windows</h3><button class="btn small" type="button" id="copy">Copy</button></div>
-          <pre tabindex="0" role="region" aria-label="Build commands"><code id="build">git clone https://github.com/lucifer046/unison.git
-cd unison
+          <div class="code-head"><h3>Build it</h3><button class="btn small" type="button" id="copy">Copy</button></div>
+          <pre tabindex="0" role="region" aria-label="Build commands"><code id="build">git clone https://github.com/lucifer046/unison-audio.git
+cd unison-audio
 cargo build --release</code></pre>
-          <p>You need <a href="https://rustup.rs">Rust</a>. The app is built to <code>target\release\unison.exe</code>.</p>
+          <p>You need <a href="https://rustup.rs">Rust</a>. The app is built into <code>target/release</code>.</p>
         </div>
         <ul class="links">
-          <li><a href="https://github.com/lucifer046/unison"><b>Source code</b><span>On GitHub</span><svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a></li>
-          <li><a href="https://github.com/lucifer046/unison/blob/main/ENGINEERING_LOG.md"><b>Engineering log</b><span>Bug history</span><svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a></li>
-          <li><a href="https://github.com/lucifer046/unison/releases"><b>Releases</b><span>Every version</span><svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a></li>
-          <li><a href="https://github.com/lucifer046/unison/issues"><b>Issues</b><span>Report a problem</span><svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a></li>
+          <li><a href="https://github.com/lucifer046/unison-audio"><b>Source code</b><span>On GitHub</span><svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a></li>
+          <li><a href="https://github.com/lucifer046/unison-audio/blob/main/ENGINEERING_LOG.md"><b>Engineering log</b><span>Bug history</span><svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a></li>
+          <li><a href="https://github.com/lucifer046/unison-audio/releases"><b>Releases</b><span>Every version</span><svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a></li>
+          <li><a href="https://github.com/lucifer046/unison-audio/issues"><b>Issues</b><span>Report a problem</span><svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a></li>
         </ul>
       </div>
     </div>
@@ -240,8 +246,8 @@ cargo build --release</code></pre>
 </main>
 
 <footer class="wrap">
-  <a class="brand" href="#main"><svg class="icon" aria-hidden="true"><use href="#i-logo"/></svg>Unison</a>
-  <p><a href="https://github.com/lucifer046/unison/releases/latest/download/unison.exe">Download</a><a href="https://github.com/lucifer046/unison">GitHub</a><a href="https://github.com/lucifer046/unison/issues">Report a problem</a><a href="https://github.com/lucifer046/unison/blob/main/LICENSE">MIT license</a></p>
+  <a class="brand" href="#main"><svg class="icon" aria-hidden="true"><use href="#i-logo"/></svg>Unison Audio</a>
+  <p><a href="https://github.com/lucifer046/unison-audio/releases/latest/download/unison-audio.exe">Download</a><a href="https://github.com/lucifer046/unison-audio">GitHub</a><a href="https://github.com/lucifer046/unison-audio/issues">Report a problem</a><a href="https://github.com/lucifer046/unison-audio/blob/main/LICENSE">MIT license</a></p>
 </footer>
 
 <script src="main.js"></script>

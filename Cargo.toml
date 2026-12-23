@@ -1,10 +1,10 @@
 [package]
-name = "unison"
-version = "0.4.1"
+name = "unison-audio"
+version = "0.5.0"
 edition = "2024"
 description = "Play your computer's audio on several output devices at once"
 license = "MIT"
-repository = "https://github.com/lucifer046/unison"
+repository = "https://github.com/lucifer046/unison-audio"
 
 [dependencies]
 regex = "1"
@@ -30,6 +30,12 @@ windows = { version = "0.62", features = [
   "Win32_Devices_FunctionDiscovery",
   "Win32_Graphics_Dwm", "Win32_System_Console",
 ] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+libpulse-binding = "2.30"
+# self-update of the AppImage and .tar.gz (src/gui/update.rs)
+ring = "0.17"
+ureq = { version = "3", default-features = false, features = ["rustls"] }
 
 [build-dependencies]
 embed-resource = "3"

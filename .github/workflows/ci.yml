@@ -1,0 +1,50 @@
+name: CI
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # GitHub's machines have no sound card, so the hardware tests only compile here (Windows)
+  # or run against virtual outputs (Linux). Run them on real hardware before a release.
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: Swatinem/rust-cache@v2
+      - run: rustup component add clippy
+      - run: cargo clippy --release --all-targets --locked -- -D warnings
+      - run: cargo test --release --lib --locked
+      - run: cargo build --release --locked
+      - run: ./target/release/unison-audio.exe --help
+      - uses: actions/upload-artifact@v7
+        with:
+          name: unison-audio-windows-test-build
+          path: target/release/unison-audio.exe
+
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: Swatinem/rust-cache@v2
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libpulse-dev libfontconfig-dev libxkbcommon-dev pulseaudio pulseaudio-utils
+      - run: rustup component add clippy rustfmt
+      - run: cargo fmt --check
+      - run: cargo clippy --release --all-targets --locked -- -D warnings
+      - run: cargo test --release --lib --locked
+      - name: Sound tests that don't depend on timing, on virtual outputs
+        run: |
+          pulseaudio --start --exit-idle-time=-1
+          pactl load-module module-null-sink sink_name=one
+          pactl load-module module-null-sink sink_name=two
+          pactl set-default-sink one
+          cargo test --release --locked --test hardware -- source_is_never settings_change os_volume test_tone
