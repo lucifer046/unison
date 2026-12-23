@@ -1,0 +1,6 @@
+# Updates for Unison Audio, installed with the package. Delete this file to stop them.
+Types: deb
+URIs: https://github.com/lucifer046/unison-audio/releases/latest/download
+Suites: /
+Architectures: amd64
+Signed-By: /usr/share/keyrings/unison-audio.gpg

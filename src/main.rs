@@ -1,6 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
-use unison::{backend, cli, gui};
+use unison_audio::{backend, cli, gui};
 
 fn main() {
     env_logger::Builder::from_env(env_logger::Env::default().default_filter_or("warn")).init();
@@ -16,9 +16,21 @@ fn main() {
 
 fn run(args: &[String]) -> anyhow::Result<()> {
     let mode = cli::parse(args)?;
-    if let cli::Mode::Help = mode {
-        print!("{}", cli::HELP);
-        return Ok(());
+    match mode {
+        cli::Mode::Help => {
+            print!("{}", cli::HELP);
+            return Ok(());
+        }
+        cli::Mode::Version => {
+            println!("Unison Audio {}", env!("CARGO_PKG_VERSION"));
+            return Ok(());
+        }
+        cli::Mode::Update => return cli::update(),
+        cli::Mode::AutoUpdate(on) => {
+            cli::set_auto_update(on);
+            return Ok(());
+        }
+        _ => {}
     }
     let be = backend::default_backend()?;
     if let cli::Mode::Gui = mode {
@@ -39,6 +51,8 @@ fn run(args: &[String]) -> anyhow::Result<()> {
             }
             Ok(())
         }
-        cli::Mode::Gui | cli::Mode::Help => unreachable!(),
+        cli::Mode::Gui | cli::Mode::Help | cli::Mode::Version | cli::Mode::Update | cli::Mode::AutoUpdate(_) => {
+            unreachable!()
+        }
     }
 }

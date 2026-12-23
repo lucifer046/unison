@@ -13,11 +13,11 @@ use slint::platform::{Platform, WindowAdapter, WindowEvent};
 use std::rc::Rc;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
-use unison::backend::{Backend, CaptureStream, RenderStream, SAMPLE_RATE, VolumeControl};
-use unison::devices::{DeviceInfo, DeviceKind};
-use unison::dsp::Frame;
-use unison::gui::store::{SavedOutput, Store};
-use unison::gui::{AppWindow, Controller, Theme};
+use unison_audio::backend::{Backend, CaptureStream, RenderStream, SAMPLE_RATE, VolumeControl};
+use unison_audio::devices::{DeviceInfo, DeviceKind};
+use unison_audio::dsp::Frame;
+use unison_audio::gui::store::{SavedOutput, Store};
+use unison_audio::gui::{AppWindow, Controller, Theme};
 
 struct Offscreen(Rc<MinimalSoftwareWindow>);
 
@@ -50,7 +50,7 @@ fn main() -> anyhow::Result<()> {
 
     let ui = AppWindow::new()?;
     let (backend, devices, mut store): (Arc<dyn Backend>, Vec<DeviceInfo>, Store) = if flag("--real") {
-        let b = unison::backend::default_backend()?;
+        let b = unison_audio::backend::default_backend()?;
         b.thread_init();
         let d = b.list_outputs()?;
         (b, d, Store::memory())

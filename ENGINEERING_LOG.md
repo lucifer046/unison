@@ -16,13 +16,14 @@ developer) can catch up without redoing the investigation.
 in the same commit: symptom, cause, fix, where, and how it is guarded. If an entry stops being
 true, correct it. The code wins over this file.
 
-## Current state (22 December 2026)
+## Current state (24 December 2026)
 
-- **App:** 0.4.1, Rust + Slint. Complete on Windows. Linux and macOS have no audio backend yet:
+- **App:** 0.5.0, Rust + Slint, on Windows and Linux. macOS has no audio backend yet:
   `default_backend()` returns an error there.
-- **Release:** `v0.4.1` on GitHub with `unison.exe` (unsigned, statically linked C runtime).
+- **Name:** Unison Audio since 0.5.0 (repository, program, package). Releases up to 0.4.1 contain
+  `unison.exe`; from 0.5.0 on it is `unison-audio.exe`.
 - **Website:** `docs/`, served by GitHub Pages from `main`. A push to `main` publishes it.
-- **Next:** `src/backend/linux.rs`, then macOS. See "Starting points" at the end.
+- **Next:** macOS. See "Starting points" at the end.
 
 ## Timeline
 
@@ -33,6 +34,7 @@ true, correct it. The code wins over this file.
 | Unison 0.4.0 | `d72f662` | Rust + Slint rewrite, renamed. Tag `v0.4.0` is `5969203`. |
 | Website, release, docs | `9a427fd` onwards | `docs/`, changelog, agent files. |
 | Unison 0.4.1 | tag `v0.4.1` | Fixes U7 and U8. |
+| Unison Audio 0.5.0 | tag `v0.5.0` | Linux, packages and updates, new name. |
 
 Old code is readable with `git show <commit>:<path>`, for example
 `git show cd8931a:multiaudio/engine.py`.
@@ -93,6 +95,30 @@ Old code is readable with `git show <commit>:<path>`, for example
 - **Behaviour, not a bug:** WASAPI loopback sends no packets during silence, so a capture
   timeout is normal and must not be treated as an error. Sinks play silence and meters fall
   by themselves.
+
+### A9. Linux: gaps and a slow start with a Bluetooth source
+- **Symptom:** 1 to 4 short gaps per second in the mirrored sound while every counter looked fine,
+  and about 85 ms of extra delay that took 15 s to go away after starting.
+- **Cause:** 10 ms capture packets (480 frames) don't fit PipeWire's cycles of 256 or 512 frames, so
+  they arrived in bursts (measured: 16 ms of jitter on wired, 22 ms on Bluetooth). The 15 ms queue
+  ran empty. A Bluetooth device that wakes up also delivers a backlog.
+- **Fix:** 256-frame packets (7 and 17 ms), a 20 ms queue and a 60 ms cap, for Linux only
+  (`PulseBackend::engine_config`).
+- **Guard:** the new `gaps` counter in `--diag` and in `every_output_plays_full_rate_without_glitches`.
+
+### A10. Linux: ways to create a feedback loop
+- **Cause:** effects show up as outputs but play into another output, possibly the source. And when
+  a device disappears, the sound server can move its stream to the default output: the source.
+- **Fix:** `routing.rs` follows the connections and leaves such outputs out of the list. Streams are
+  opened with `DONT_MOVE`, and `PulseRender` checks where each one landed, allowing only a
+  WirePlumber "smart filter" that plays into the wanted device.
+- **Guard:** unit tests in `routing.rs`.
+
+### A11. Linux: a mute could flip back for a moment
+- **Cause:** a device report requested just before a volume change could arrive after the change was
+  confirmed, and overwrote it with the old value.
+- **Fix:** `ControlState::changes`: a report requested before the latest change doesn't touch volume.
+- **Guard:** `os_volume_round_trips_and_does_not_change_capture` (failed every time in CI before).
 
 ## Bugs fixed: app window and build
 
@@ -164,6 +190,13 @@ Old code is readable with `git show <commit>:<path>`, for example
 - **No Start button.** Switching a device on is the start. Switching one on also lifts a pause.
 - **Failures don't stop the rest.** Each sink has its own thread, retries every 1.5 s, and shows
   its error in the list.
+- **Linux uses the PulseAudio protocol, not PipeWire's own.** It works with both sound servers,
+  and with a stable C library that every desktop already has.
+- **The Linux package is called `unison-audio`,** because `unison` is a file synchroniser in Arch
+  and Debian. The whole project took that name in 0.5.0.
+- **Updates:** apt reads the release page itself as a repository (index files are release
+  assets), the AUR package is pushed when a release is published (once the `AUR_SSH_KEY` secret exists), and only the AppImage and .tar.gz
+  update themselves. Their manifest is signed, because a hash from the same server proves nothing.
 - **Settings are atomics.** The UI writes and the audio thread reads each block, with no locks.
 - **Tests use the real sound card.** Don't judge quality by recording an output's loopback:
   drivers add effects before it. Use the sink counters.
@@ -175,7 +208,11 @@ Old code is readable with `git show <commit>:<path>`, for example
 
 Confirmed:
 
-- No Linux or macOS audio backend.
+- No macOS audio backend.
+- On classic PulseAudio (not PipeWire), a volume or mute done in software also changes what can be
+  captured, so the mirrors follow the source (`Backend::capture_ignores_volume`). Undoing it with
+  gain would bring up noise, and can't undo a mute.
+- Not on the AUR yet: that needs the owner's AUR account. Until then the release carries a PKGBUILD.
 - The exe is unsigned, so SmartScreen warns people.
 - The exe has no version information in its file properties.
 
@@ -183,19 +220,16 @@ Confirmed:
 
 - **The commit history was rewritten on 22 December 2026** to remove co-author lines. Commit IDs
   from before then no longer match. Never add AI attribution to commits or pull requests.
-- **A release must attach a file named exactly `unison.exe`.** The website and README link to
-  `releases/latest/download/unison.exe`.
+- **A release must attach a file named exactly `unison-audio.exe`.** The website and README link to
+  `releases/latest/download/unison-audio.exe`.
+- **Virtual PulseAudio outputs (`module-null-sink`) play about 2 s late at first** and look too slow
+  in `--diag` until then. Keep a low-latency `parec` running on them when measuring.
 - **`examples/screenshot.rs` shows one device as unplugged** on purpose. Use `--healthy` for
   marketing images.
 - **The website's lane demo and app screenshots use made-up devices.**
 - **Check the website at 375, 800, 1100 and 1440 px, in both themes,** after any change.
 
 ## Starting points
-
-**Linux backend.** Implement the four traits in `src/backend/mod.rs` using PulseAudio (which also
-covers PipeWire). Capture `<sink>.monitor`. Return it from `default_backend()`. `classify()`
-already recognises `bluez`, `hdmi` and `usb` sink names. Then run `cargo test --release` and
-`unison --diag --tone` on the machine, and check that nothing sleep-polls (A1).
 
 **macOS backend.** There is no built-in loopback, so the user needs a virtual device such as
 BlackHole as the default output.

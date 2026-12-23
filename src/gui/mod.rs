@@ -8,12 +8,13 @@
 
 pub mod platform;
 pub mod store;
+pub mod update;
 
 slint::include_modules!();
 
 use crate::backend::{Backend, VolumeControl};
 use crate::devices::{DeviceInfo, DeviceKind, display_name};
-use crate::engine::{Engine, EngineConfig, MAX_VOLUME, OutputSettings, SinkState, play_test_tone};
+use crate::engine::{Engine, MAX_VOLUME, OutputSettings, SinkState, play_test_tone};
 use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -24,6 +25,7 @@ use store::{SavedOutput, Store};
 
 const SCAN_EVERY: Duration = Duration::from_secs(2);
 const FLASH_FOR: Duration = Duration::from_secs(4);
+const UPDATE_EVERY_SECS: u64 = 24 * 60 * 60;
 const SYSTEM_SYNC_TICKS: u64 = 15; // ~0.5 s
 
 struct Device {
@@ -46,6 +48,9 @@ pub struct Controller {
     rows: Rc<VecModel<RowData>>,
     flash: Option<(String, bool, Instant)>,
     tip_dismissed: bool,
+    /// Shown below the list whenever there is no newer message.
+    update_notice: String,
+    update_rx: Option<Receiver<update::Outcome>>,
     /// The OS title bar has our colours (retried each tick until the window exists).
     title_styled: bool,
     ticks: u64,
@@ -67,7 +72,7 @@ impl Controller {
         };
         ui.global::<Theme>().set_dark(dark);
         let (test_tx, test_rx) = channel();
-        let engine = Arc::new(Engine::new(backend.clone(), EngineConfig::default()));
+        let engine = Arc::new(Engine::new(backend.clone(), backend.engine_config()));
         let ctl = Rc::new(RefCell::new(Self {
             backend,
             engine,
@@ -77,6 +82,8 @@ impl Controller {
             rows,
             flash: None,
             tip_dismissed: false,
+            update_notice: String::new(),
+            update_rx: None,
             title_styled: false,
             ticks: 0,
             scan_rx: None,
@@ -111,6 +118,30 @@ impl Controller {
             .expect("spawn watcher");
         self.scan_rx = Some(rx);
         self.scan_now = Some(now_tx);
+    }
+
+    /// Once a day, let a copy without a package manager fetch the newest version. It is
+    /// swapped in on disk; the running one carries on until it is closed.
+    pub fn start_updater(&mut self) {
+        let now = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map_or(0, |d| d.as_secs());
+        let last = self.store.data.update_checked.unwrap_or(0);
+        let due = last > now || now - last >= UPDATE_EVERY_SECS;
+        if !due || self.store.data.auto_update == Some(false) || !update::self_updating() {
+            return;
+        }
+        self.store.data.update_checked = Some(now);
+        self.store.touch();
+        let (tx, rx) = channel();
+        self.update_rx = Some(rx);
+        std::thread::spawn(move || match update::update() {
+            Ok(outcome) => {
+                let _ = tx.send(outcome);
+            }
+            // e.g. offline: not worth a message, it tries again tomorrow
+            Err(e) => log::warn!("update check: {e:#}"),
+        });
     }
 
     pub fn is_running(&self) -> bool {
@@ -409,6 +440,9 @@ impl Controller {
                 self.flash(format!("Test sound failed on {}", failed.join("; ")), true);
             }
         }
+        if let Some(outcome) = self.update_rx.as_ref().and_then(|rx| rx.try_recv().ok()) {
+            self.update_notice = outcome.notice().unwrap_or_default();
+        }
         if self.ticks.is_multiple_of(SYSTEM_SYNC_TICKS) {
             self.sync_from_system();
         }
@@ -558,7 +592,10 @@ impl Controller {
         if self.flash.as_ref().is_some_and(|(_, _, t)| t.elapsed() > FLASH_FOR) {
             self.flash = None;
         }
-        let (notice, error) = self.flash.as_ref().map(|(t, e, _)| (t.clone(), *e)).unwrap_or_default();
+        let (notice, error) = match &self.flash {
+            Some((text, error, _)) => (text.clone(), *error),
+            None => (self.update_notice.clone(), false),
+        };
         set_if(&ui, AppWindow::get_notice, AppWindow::set_notice, notice.into());
         ui.set_notice_error(error);
 
@@ -615,7 +652,15 @@ fn wire_callbacks(ui: &AppWindow, ctl: &Rc<RefCell<Controller>>) {
     ui.on_pause_toggled(move || c.borrow_mut().toggle_pause());
     let c = ctl.clone();
     ui.on_refresh(move || c.borrow_mut().rescan());
-    ui.on_open_settings(platform::open_sound_settings);
+    let c = ctl.clone();
+    ui.on_open_settings(move || {
+        if !platform::open_sound_settings() {
+            c.borrow_mut().flash(
+                "No sound settings app found. On Linux, install pavucontrol.".into(),
+                true,
+            );
+        }
+    });
     let c = ctl.clone();
     ui.on_toggle_theme(move || c.borrow_mut().toggle_theme());
     let c = ctl.clone();
@@ -625,6 +670,7 @@ fn wire_callbacks(ui: &AppWindow, ctl: &Rc<RefCell<Controller>>) {
 /// Open the window and run until it is closed.
 pub fn run(backend: Arc<dyn Backend>) -> anyhow::Result<()> {
     let ui = AppWindow::new()?;
+    platform::set_app_id();
     let store = Store::open(platform::config_file());
     if let Some(g) = store.data.window {
         ui.window()
@@ -635,6 +681,7 @@ pub fn run(backend: Arc<dyn Backend>) -> anyhow::Result<()> {
     }
     let ctl = Controller::new(backend, &ui, store);
     ctl.borrow_mut().start_watcher();
+    ctl.borrow_mut().start_updater();
 
     let timer = slint::Timer::default();
     {

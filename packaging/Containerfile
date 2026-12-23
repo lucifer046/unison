@@ -1,0 +1,7 @@
+# Oldest supported distro: programs built here run on Ubuntu 22.04, Debian 12 and newer.
+FROM docker.io/library/ubuntu:22.04
+RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+    build-essential ca-certificates curl file pkg-config libpulse-dev libfontconfig-dev libxkbcommon-dev \
+    apt-utils gpg gpg-agent gpgv openssl python3
+RUN curl -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal
+ENV PATH=/root/.cargo/bin:$PATH

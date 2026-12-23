@@ -1,4 +1,4 @@
-// Unison website: theme switch, the hero waves, and the delay demo. No dependencies.
+// Unison Audio website: theme switch, the hero waves, and the delay demo. No dependencies.
 (() => {
   "use strict";
   const $ = (s, el = document) => el.querySelector(s);
@@ -41,7 +41,7 @@
   };
   themeBtn.addEventListener("click", () => {
     const t = root.dataset.theme === "dark" ? "light" : "dark";
-    try { localStorage.setItem("unison-theme", t); } catch { /* storage blocked */ }
+    try { localStorage.setItem("unison-audio-theme", t); } catch { /* storage blocked */ }
     applyTheme(t);
   });
 

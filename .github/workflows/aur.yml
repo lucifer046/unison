@@ -1,0 +1,45 @@
+# When a release is published, update the AUR package. Does nothing until the secret
+# AUR_SSH_KEY (private key of an AUR account that maintains unison-audio) is set.
+name: AUR
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    container: archlinux:base-devel
+    env:
+      AUR_SSH_KEY: ${{ secrets.AUR_SSH_KEY }}
+      TAG: ${{ github.event.release.tag_name }}
+    steps:
+      - if: env.AUR_SSH_KEY != ''
+        run: pacman -Syu --noconfirm git openssh pacman-contrib
+      - uses: actions/checkout@v7
+        if: env.AUR_SSH_KEY != ''
+      - name: Publish
+        if: env.AUR_SSH_KEY != ''
+        run: |
+          useradd -m builder
+          install -d -m700 -o builder ~builder/.ssh
+          (umask 077; printf '%s\n' "$AUR_SSH_KEY" > ~builder/.ssh/id)
+          # the AUR's published ed25519 host key
+          echo "aur.archlinux.org ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIEuBKrPzbawxA/k2g6NcyV5jmqwJ2s+zpgZGZ7tpLIcN" > ~builder/.ssh/known_hosts
+          cp packaging/arch/PKGBUILD /tmp/PKGBUILD
+          chown -R builder ~builder/.ssh; chmod 644 /tmp/PKGBUILD
+          su builder -c "TAG=$(printf %q "$TAG") bash -euo pipefail" <<'S'
+          cd ~
+          export GIT_SSH_COMMAND="ssh -i ~/.ssh/id"
+          git clone ssh://aur@aur.archlinux.org/unison-audio.git aur
+          cd aur
+          cp /tmp/PKGBUILD .
+          sed -i "s/^pkgver=.*/pkgver=${TAG#v}/" PKGBUILD
+          updpkgsums
+          makepkg --printsrcinfo > .SRCINFO
+          git add PKGBUILD .SRCINFO
+          git -c user.name=lucifer046 -c user.email=lucifer046@users.noreply.github.com commit -m "Update to ${TAG#v}"
+          git push
+          S

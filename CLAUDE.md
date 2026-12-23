@@ -1,10 +1,11 @@
-# Unison: agent guide
+# Unison Audio: agent guide
 
 Desktop app that plays the computer's sound on **several output devices at once**
 (wired earphones + Bluetooth buds + speakers...). **Rust**, Slint UI (software renderer),
 WASAPI via the `wasapi` crate, `windows` crate for endpoint volume / DWM, `winreg` for device
-hints. Windows is the primary target; Linux and macOS backends are still to be written
-(see "Cross-platform"). Formerly "Multi Audio"; the earlier Python/PySide6 version is in
+hints; on Linux the PulseAudio protocol via `libpulse-binding` (PipeWire speaks it too). Windows
+and Linux are supported; macOS is still to be written (see "Cross-platform"). Formerly "Unison"
+(renamed in 0.5.0: Arch and Debian already have a `unison` package) and "Multi Audio"; the earlier Python/PySide6 version is in
 git history (`cd8931a`).
 
 **Catching up?** [ENGINEERING_LOG.md](ENGINEERING_LOG.md) has the bugs fixed so far with their root
@@ -15,15 +16,16 @@ causes, the decisions and why, and the open issues. Read it before changing audi
 Cargo lives in `~/.cargo/bin` (in Git Bash: `export PATH="$HOME/.cargo/bin:$PATH"`).
 
 ```sh
-cargo build --release                         # target/release/unison.exe (GUI subsystem)
+cargo build --release                         # target/release/unison-audio[.exe]
 cargo test --release                          # unit + real-hardware tests (~15 s, plays quiet audio)
 cargo test --release --lib                    # pure logic only (no sound card)
 cargo clippy --release --all-targets          # lint (keep it at zero warnings)
 cargo fmt                                     # format (rustfmt.toml: max_width 120)
-target/release/unison.exe --diag --tone   # live health: frames/s, underruns, drift per output
-target/release/unison.exe --list --ids    # devices as the app sees them
+target/release/unison-audio --diag --tone     # live health: frames/s, underruns, drift per output
+target/release/unison-audio --list --ids      # devices as the app sees them
 cargo run --release --example screenshot -- out.png [--light] [--running] [--width 460] [--height 600] [--real]
-python ui/make_icon.py                        # regenerate ui/unison.ico from the logo design (Pillow)
+python ui/make_icon.py                        # regenerate ui/unison-audio.ico from the logo design (Pillow)
+packaging/in-container.sh packaging/build-linux.sh   # .deb, AppImage and .tar.gz into dist/
 ```
 
 **Testing is on real hardware.** `tests/hardware.rs` runs the real engine against the sound
@@ -72,18 +74,23 @@ default output device ──OS plays it natively──► heard there (the "sour
 | `src/dsp.rs` | `DelayLine`, `GainRamp`, `LevelMeter`, `VarispeedReader`, `DriftController`, test tone. Pure, unit-tested. |
 | `src/backend/mod.rs` | `Backend` / `CaptureStream` / `RenderStream` / `VolumeControl` traits, `SAMPLE_RATE`, `default_backend()`. |
 | `src/backend/windows.rs` | WASAPI capture/render, endpoint volume, registry hints. **Only file that talks to WASAPI.** |
+| `src/backend/linux.rs` | PulseAudio streams (one connection + main loop per stream thread), the control thread with the live device/volume snapshot, port-based names, Linux buffer sizes. |
+| `src/backend/routing.rs` | Which Linux sinks may be offered (no feedback loops) and whether a stream landed where it should. Pure, unit-tested. |
 | `src/engine.rs` | `Engine`, sinks, capture thread, `OutputSettings`, `OutputStatus`, `play_test_tone`. |
 | `src/cli.rs` | `--list`, `--test`, `--cli`, `--diag`; no args opens the GUI. |
 | `src/main.rs` | Entry; GUI subsystem in release (CLI attaches to the parent console). |
 | `src/gui/mod.rs` | Controller: device diffing, engine sync (runs while a device is on and not paused), 30 fps tick, callbacks. |
 | `src/gui/platform.rs` | **All per-OS GUI code**: font, title-bar colour, dark default, config path, sound settings, console. |
-| `src/gui/store.rs` | JSON settings (`%APPDATA%\Unison\settings.json`, copied once from the old `MultiAudio` folder): per-device on/volume/delay, theme, paused, window. |
+| `src/gui/store.rs` | JSON settings (`%APPDATA%\Unison Audio\settings.json`, `~/.config/unison-audio/settings.json`; copied once from the old `Unison` / `MultiAudio` folders): per-device on/volume/delay, theme, paused, window. |
+| `src/gui/update.rs` | Self-update for the AppImage and .tar.gz (signed `update.json`). Inactive for apt/AUR installs and other systems. |
 | `ui/theme.slint` | Design tokens: graphite + amber, dark/light, meter gradient. The only place colours are defined. |
 | `ui/widgets.slint` | Icon (SVG paths), Toggle, Fader, Meter, IconButton, StepButton, PauseButton. |
 | `ui/app.slint` | `SourceRow` ("Playing from"), `DeviceRow` ("Also play on" list), `AppWindow` (top bar, panels, tip, notice). |
-| `ui/logo.svg`, `ui/unison.ico`, `ui/unison.rc`, `ui/make_icon.py` | Window icon; exe icon embedded by `build.rs` (`embed-resource`). |
+| `ui/logo.svg`, `ui/unison-audio.ico`, `ui/unison-audio.rc`, `ui/make_icon.py` | Window icon; exe icon embedded by `build.rs` (`embed-resource`). |
 | `tests/hardware.rs` | End-to-end tests on the real sound card. |
-| `docs/` | Static website for GitHub Pages (plain HTML/CSS/JS, no build step). Colours mirror `ui/theme.slint`; app images in `docs/assets/` come from `examples/screenshot.rs --running --healthy` (1080x580 and 460x610, both themes); `og.png` is the link preview (1280x640, keep it under 100 KB). Its download button points at `releases/latest/download/unison.exe`, so every release must attach a file with exactly that name. |
+| `docs/` | Static website for GitHub Pages (plain HTML/CSS/JS, no build step). Colours mirror `ui/theme.slint`; app images in `docs/assets/` come from `examples/screenshot.rs --running --healthy` (1080x580 and 460x610, both themes); `og.png` is the link preview (1280x640, keep it under 100 KB). Its download button points at `releases/latest/download/unison-audio.exe`, so every release must attach a file with exactly that name. |
+| `packaging/` | Linux launcher files, build container, .deb/AppImage/.tar.gz build, release signing, PKGBUILD. Public signing keys in `packaging/keys/`. |
+| `.github/workflows/` | `ci.yml` (Windows + Linux checks on every push), `release.yml` (tag -> signed draft release), `aur.yml` (published release -> AUR). |
 | `examples/screenshot.rs` | Offscreen render + `FakeBackend` (made-up devices; not used by tests). |
 
 ## Rules
@@ -107,14 +114,15 @@ default output device ──OS plays it natively──► heard there (the "sour
   drop shadows, letter-spaced caps or per-device colours; one amber accent; regular-weight
   text (weight 600 maps to a far heavier Segoe face in the software renderer). No Start
   button: switching a device on starts it, Pause stops everything. No in-app header: the
-  native title bar (icon + "Unison") is painted in `Theme.bg` via DWM so it blends in;
+  native title bar (icon + "Unison Audio") is painted in `Theme.bg` via DWM so it blends in;
   winit creates the OS window after the event loop starts, so the tick retries
   `style_title_bar` until it succeeds (and again after a theme switch).
 - **Renderer:** Slint is built with the software renderer only (≈40 MB RAM vs ≈150 MB with
   the OpenGL one). Both `[dependencies]` and `[dev-dependencies]` slint entries must keep
   `default-features = false`: `cargo test` rebuilds the exe with dev-dependency features,
   and the defaults silently bring OpenGL back.
-- **Platform checks** belong in `src/backend/` (audio) or `src/gui/platform.rs` (UI). Nowhere else.
+- **Platform checks** belong in `src/backend/` (audio) or `src/gui/platform.rs` (UI);
+  self-update is Linux-only inside `src/gui/update.rs`. Nowhere else.
 - New engine behaviour gets a test in `tests/hardware.rs`; pure logic in `devices.rs` /
   `dsp.rs` gets a unit test.
 - Record user-visible changes in `CHANGELOG.md`, in plain language, in the same commit. Record
@@ -125,10 +133,19 @@ default output device ──OS plays it natively──► heard there (the "sour
 
 | | Windows | Linux | macOS |
 |---|---|---|---|
-| Capture system audio | WASAPI loopback ✅ | TODO: PulseAudio/PipeWire `<sink>.monitor` | TODO: needs BlackHole as default output |
-| Bluetooth detection | registry `BTHENUM` ✅ | `bluez_` sink id (in `classify`) | name only |
+| Capture system audio | WASAPI loopback ✅ | `<sink>.monitor` via the PulseAudio protocol ✅ | TODO: needs BlackHole as default output |
+| Bluetooth detection | registry `BTHENUM` ✅ | `bluez_` sink id ✅ | name only |
 | Title bar theming | DWM caption + border = app bg ✅ | n/a | n/a |
-| Open sound settings | `ms-settings:sound` ✅ | pavucontrol / GNOME / KDE | System Settings |
+| Open sound settings | `ms-settings:sound` ✅ | the desktop's own (GNOME, KDE, Omarchy...), else pavucontrol ✅ | System Settings |
+| Buffering (`Backend::engine_config`) | 15 ms queue | 20 ms queue, 256-frame capture packets | |
 
-Next up: `src/backend/linux.rs` (implement the four traits on PulseAudio, e.g.
-`libpulse-binding`), wire it in `default_backend()`, run `tests/hardware.rs` there; then macOS.
+**Linux rules:** a stream must never end up on the source (that is a feedback loop), so keep
+`DONT_MOVE`, the check in `PulseRender::is_placed` and the filter in `routing.rs`. Test without
+extra hardware using `pactl load-module module-null-sink sink_name=test1`.
+
+**Releasing:** bump `Cargo.toml`, update `CHANGELOG.md`, run `cargo test --release` and
+`--diag --tone` on real Windows and Linux hardware, push a `vX.Y.Z` tag, test the files of the
+draft release, publish it. Publishing is what makes apt, the AUR and self-updating copies move.
+(The AUR is not set up yet: it needs the `AUR_SSH_KEY` secret. Then mention it in README and website.)
+
+Next up: macOS.

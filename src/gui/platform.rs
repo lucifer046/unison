@@ -24,14 +24,24 @@ pub fn config_file() -> PathBuf {
             .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".config")))
     };
     let base = base.unwrap_or_else(std::env::temp_dir);
-    let file = base.join("Unison").join("settings.json");
-    // The app used to be called "Multi Audio": carry its settings over once.
-    let legacy = base.join("MultiAudio").join("settings.json");
-    if !file.exists() && legacy.exists() {
+    let folder = if cfg!(target_os = "linux") {
+        "unison-audio"
+    } else {
+        "Unison Audio"
+    };
+    let file = base.join(folder).join("settings.json");
+    // Earlier names of the app, newest first: carry the settings over once.
+    let old = ["Unison", "MultiAudio"]
+        .map(|name| base.join(name).join("settings.json"))
+        .into_iter()
+        .find(|f| f.exists());
+    if let Some(old) = old
+        && !file.exists()
+    {
         if let Some(dir) = file.parent() {
             let _ = std::fs::create_dir_all(dir);
         }
-        let _ = std::fs::copy(&legacy, &file);
+        let _ = std::fs::copy(&old, &file);
     }
     file
 }
@@ -47,6 +57,18 @@ pub fn system_prefers_dark() -> bool {
             return v == 0;
         }
     }
+    #[cfg(target_os = "linux")]
+    {
+        // GNOME's setting; KDE, Cinnamon and others keep it up to date too.
+        let out = std::process::Command::new("gsettings")
+            .args(["get", "org.gnome.desktop.interface", "color-scheme"])
+            .output();
+        if let Ok(o) = out
+            && o.status.success()
+        {
+            return !String::from_utf8_lossy(&o.stdout).contains("light");
+        }
+    }
     true
 }
 
@@ -56,11 +78,12 @@ pub fn default_device_hint() -> &'static str {
     } else if cfg!(target_os = "macos") {
         "System Settings > Sound"
     } else {
-        "your sound settings"
+        "in your sound settings"
     }
 }
 
-pub fn open_sound_settings() {
+/// Open the system's sound settings. False if there is nothing to open.
+pub fn open_sound_settings() -> bool {
     use std::process::Command;
     let ok = if cfg!(windows) {
         Command::new("explorer.exe").arg("ms-settings:sound").spawn().is_ok()
@@ -70,21 +93,41 @@ pub fn open_sound_settings() {
             .spawn()
             .is_ok()
     } else {
-        ["pavucontrol", "gnome-control-center", "systemsettings"]
-            .iter()
-            .any(|cmd| {
-                let mut c = Command::new(cmd);
-                if *cmd == "gnome-control-center" {
-                    c.arg("sound");
-                } else if *cmd == "systemsettings" {
-                    c.arg("kcm_pulseaudio");
-                }
-                c.spawn().is_ok()
+        let desktop = std::env::var("XDG_CURRENT_DESKTOP").unwrap_or_default();
+        linux_mixers(&desktop).into_iter().any(|cmd| {
+            Command::new(cmd[0]).args(&cmd[1..]).spawn().is_ok_and(|mut child| {
+                // collect the exit status, or a closed mixer stays behind as a zombie
+                std::thread::spawn(move || child.wait());
+                true
             })
+        })
     };
     if !ok {
         log::warn!("could not open the system sound settings");
     }
+    ok
+}
+
+/// Sound settings programs, best first: the desktop's own, then stand-alone mixers.
+fn linux_mixers(desktop: &str) -> Vec<&'static [&'static str]> {
+    const OWN: [(&str, &[&str]); 6] = [
+        ("GNOME", &["gnome-control-center", "sound"]),
+        ("KDE", &["systemsettings", "kcm_pulseaudio"]),
+        ("Cinnamon", &["cinnamon-settings", "sound"]),
+        ("MATE", &["mate-volume-control"]),
+        ("COSMIC", &["cosmic-settings", "sound"]),
+        ("Hyprland", &["omarchy-shell", "shell", "toggle", "omarchy.audio"]),
+    ];
+    const ANY: [&[&str]; 3] = [&["pavucontrol"], &["pwvucontrol"], &["pavucontrol-qt"]];
+    let own = OWN
+        .iter()
+        .filter(|(name, _)| {
+            desktop
+                .split(':')
+                .any(|d| d.eq_ignore_ascii_case(name) || d == format!("X-{name}"))
+        })
+        .map(|(_, cmd)| *cmd);
+    own.chain(ANY).collect()
 }
 
 /// Paint the native title bar and window border in the app's background colour, so the
@@ -126,6 +169,15 @@ pub fn style_title_bar(window: &slint::Window, dark: bool, bg: slint::Color, tex
     {
         let _ = (window, dark, bg, text);
         true
+    }
+}
+
+/// Tell a Linux desktop which launcher entry (`unison-audio.desktop`) the window belongs
+/// to, so it shows the right icon and name. Call before the window is shown.
+pub fn set_app_id() {
+    #[cfg(target_os = "linux")]
+    if let Err(e) = slint::set_xdg_app_id("unison-audio") {
+        log::warn!("could not set the app id: {e}");
     }
 }
 

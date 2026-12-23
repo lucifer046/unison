@@ -39,6 +39,12 @@ pub struct Data {
     #[serde(default)]
     pub paused: bool,
     pub window: Option<Geometry>,
+    /// Self-updating copies only (AppImage, .tar.gz). Not set = on.
+    #[serde(default)]
+    pub auto_update: Option<bool>,
+    /// Unix time of the last look for a new version.
+    #[serde(default)]
+    pub update_checked: Option<u64>,
     #[serde(default)]
     pub outputs: HashMap<String, SavedOutput>,
 }
@@ -130,7 +136,7 @@ mod tests {
     use std::sync::atomic::{AtomicBool, Ordering};
 
     fn temp_dir(name: &str) -> PathBuf {
-        let dir = std::env::temp_dir().join(format!("unison-test-{name}-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("unison-audio-test-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         dir
     }

@@ -1,9 +1,24 @@
 # Changelog
 
-Everything that has changed in Unison, newest first.
+Everything that has changed in Unison Audio (called Unison before 0.5.0), newest first.
 
-- Download: [latest release](https://github.com/lucifer046/unison/releases/latest)
-- Website: [lucifer046.github.io/unison](https://lucifer046.github.io/unison/)
+- Download: [latest release](https://github.com/lucifer046/unison-audio/releases/latest)
+- Website: [lucifer046.github.io/unison-audio](https://lucifer046.github.io/unison-audio/)
+
+## Unison Audio 0.5.0: 24 December 2026
+
+**New**
+- **Linux support,** with the same window and features as on Windows. Works with PipeWire and
+  PulseAudio on Debian, Ubuntu, Arch and their relatives.
+- Linux downloads: a `.deb` that updates with your system, an AppImage and a `.tar.gz` that update
+  themselves (`--auto-update off` stops that), and a `PKGBUILD` for Arch.
+- `--version`, and a count of gaps in the sound in `--diag`.
+
+**Changed**
+- **New name: Unison Audio.** The program is now `unison-audio` (`unison-audio.exe` on Windows).
+  Your settings are carried over. The website moved to
+  [lucifer046.github.io/unison-audio](https://lucifer046.github.io/unison-audio/).
+- If no sound settings app can be opened, the window now says so.
 
 ## Unison 0.4.1: 22 December 2026
 
@@ -43,7 +58,7 @@ Everything that has changed in Unison, newest first.
 ## Unison 0.4.0: 22 December 2026
 
 The first public release, and a full rewrite in Rust. The app was called Multi Audio before this.
-[Release page](https://github.com/lucifer046/unison/releases/tag/v0.4.0)
+[Release page](https://github.com/lucifer046/unison-audio/releases/tag/v0.4.0)
 
 ### Added
 

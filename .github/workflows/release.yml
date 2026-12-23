@@ -1,0 +1,61 @@
+# Push a tag like v0.5.0: builds and signs every download and puts them in a DRAFT
+# release. Nothing reaches users until the draft is published by hand, after testing.
+name: Release
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build
+        shell: pwsh
+        run: |
+          $env:RUSTFLAGS = "-C target-feature=+crt-static --remap-path-prefix=$env:USERPROFILE=/build --remap-path-prefix=$PWD=/build/unison-audio"
+          cargo build --release --locked
+      - uses: actions/upload-artifact@v7
+        with:
+          name: windows
+          path: target/release/unison-audio.exe
+
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: packaging/in-container.sh packaging/build-linux.sh
+      - uses: actions/upload-artifact@v7
+        with:
+          name: linux
+          path: dist/
+
+  draft:
+    needs: [windows, linux]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - name: The tag must match the version in Cargo.toml
+        run: grep -qx "version = \"${GITHUB_REF_NAME#v}\"" Cargo.toml
+      - uses: actions/download-artifact@v8
+        with:
+          path: dist
+          merge-multiple: true
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends apt-utils gpg gpg-agent gpgv
+      - run: packaging/sign-release.sh
+        env:
+          UPDATE_KEY: ${{ secrets.UPDATE_KEY }}
+          APT_KEY: ${{ secrets.APT_KEY }}
+      - name: PKGBUILD for Arch, with the checksum of this tag's source
+        run: |
+          curl -sSfL -o /tmp/source.tar.gz "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/archive/refs/tags/$GITHUB_REF_NAME.tar.gz"
+          sum=$(sha256sum /tmp/source.tar.gz | cut -d' ' -f1)
+          sed "s/^pkgver=.*/pkgver=${GITHUB_REF_NAME#v}/; s/^sha256sums=.*/sha256sums=('$sum')/" packaging/arch/PKGBUILD > dist/PKGBUILD
+      - run: gh release create "$GITHUB_REF_NAME" --draft --verify-tag --title "Unison Audio ${GITHUB_REF_NAME#v}" --notes "See CHANGELOG.md" dist/*
+        env:
+          GH_TOKEN: ${{ github.token }}
