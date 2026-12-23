@@ -60,6 +60,10 @@ pub trait Backend: Send + Sync {
     /// Call once at the start of every thread that opens streams.
     fn thread_init(&self);
     fn supports_loopback(&self) -> bool;
+    /// Is the captured sound independent of the source's volume and mute?
+    fn capture_ignores_volume(&self) -> bool {
+        true
+    }
     /// Buffer sizes that suit this OS's audio system.
     fn engine_config(&self) -> EngineConfig {
         EngineConfig::default()

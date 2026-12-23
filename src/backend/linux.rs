@@ -156,6 +156,12 @@ impl Backend for PulseBackend {
 
     fn thread_init(&self) {}
 
+    /// PipeWire yes. PulseAudio itself applies a volume that is set in software before we
+    /// can record, so there the mirrors follow the source's volume and mute.
+    fn capture_ignores_volume(&self) -> bool {
+        self.control.ready_snapshot().is_ok_and(|s| s.pipewire)
+    }
+
     /// A Bluetooth source delivers in bursts (measured: 17 ms of jitter), which the 15 ms
     /// default queue can't cover without gaps. Smaller capture packets make up for the
     /// extra queue. The lower cap drops the backlog a device can deliver when it wakes up.
@@ -417,6 +423,8 @@ struct SinkRecord {
 #[derive(Default, Clone)]
 struct Snapshot {
     default_sink: Option<String>,
+    /// The server is PipeWire, not PulseAudio itself.
+    pipewire: bool,
     sinks: Vec<SinkRecord>,
     graph: Graph,
 }
@@ -434,6 +442,8 @@ struct ControlState {
     /// Volume changes sent but not confirmed. Until then the server's own reports may
     /// be older than what we show, so they don't overwrite it.
     in_flight: usize,
+    /// Volume changes ever made. A report requested before the latest one is outdated.
+    changes: u64,
 }
 
 struct Control {
@@ -458,6 +468,7 @@ impl Control {
                 connected: false,
                 error: None,
                 in_flight: 0,
+                changes: 0,
             }),
             changed: Condvar::new(),
             confirmed: Condvar::new(),
@@ -518,6 +529,7 @@ impl Control {
 
     fn send(&self, state: &mut ControlState, command: Command) {
         state.in_flight += 1;
+        state.changes += 1;
         let _ = self.commands.lock().unwrap_or_else(|e| e.into_inner()).send(command);
         let _ = (&self.waker).write(&[1]);
     }
@@ -536,6 +548,8 @@ struct Building {
     monitors: Vec<(u32, u32)>, // (source index, sink index)
     recording: Vec<(u32, Vec<Group>)>,
     left: usize,
+    /// `ControlState::changes` when the lists were requested.
+    changes: u64,
 }
 
 /// Runs until the connection breaks (`Err`) or the backend is dropped (`Ok`).
@@ -573,6 +587,8 @@ fn control_loop(
             bail!("connection lost");
         }
         let Some(ctl) = control.upgrade() else { return Ok(()) };
+        // read before sending the commands: one that comes in later counts as newer
+        let changes = ctl.lock().changes;
         while let Ok(command) = commands.try_recv() {
             let (weak, d) = (control.clone(), dirty.clone());
             let done: Box<dyn FnMut(bool)> = Box::new(move |_| {
@@ -596,16 +612,17 @@ fn control_loop(
         }
         if !querying && dirty.replace(false) {
             querying = true;
-            query(&conn.context, &building);
+            query(&conn.context, &building, changes);
         }
         drop(ctl);
         conn.step(Duration::from_secs(5))?;
     }
 }
 
-fn query(context: &Context, building: &Rc<RefCell<Building>>) {
+fn query(context: &Context, building: &Rc<RefCell<Building>>, changes: u64) {
     *building.borrow_mut() = Building {
         left: 4,
+        changes,
         ..Default::default()
     };
     let ask = context.introspect();
@@ -613,6 +630,8 @@ fn query(context: &Context, building: &Rc<RefCell<Building>>) {
     ask.get_server_info(move |info| {
         let mut b = b.borrow_mut();
         b.snap.default_sink = info.default_sink_name.as_ref().map(|s| s.to_string());
+        let server = info.server_name.as_deref().unwrap_or_default();
+        b.snap.pipewire = server.contains("PipeWire");
         b.left -= 1;
     });
     let b = building.clone();
@@ -681,7 +700,7 @@ fn publish(control: &Control, mut new: Building) {
         }
     }
     let mut s = control.lock();
-    if s.in_flight > 0 {
+    if s.in_flight > 0 || s.changes != new.changes {
         for old in &s.snap.sinks {
             if let Some(n) = new.snap.sinks.iter_mut().find(|n| n.name == old.name) {
                 (n.volume, n.muted) = (old.volume, old.muted);

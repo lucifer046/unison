@@ -78,7 +78,7 @@ pub fn default_device_hint() -> &'static str {
     } else if cfg!(target_os = "macos") {
         "System Settings > Sound"
     } else {
-        "your sound settings"
+        "in your sound settings"
     }
 }
 

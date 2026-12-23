@@ -74,6 +74,9 @@ unison-audio --diag --tone                # health check of every output
 
 - Laptop speakers and the headphone socket are usually **one** output that switches between the
   two, so they can't play at the same time. A USB or Bluetooth device next to them can.
+- With classic **PulseAudio** (for example Ubuntu 22.04), turning down or muting the source usually
+  turns down or mutes the other devices too. With **PipeWire**, used by current distros, each
+  device's volume is independent. `pactl info` shows which one you have.
 - Sound effects such as an equaliser stay active. Effects that play into another device are left
   out of the list, because mirroring to them would create an echo loop.
 

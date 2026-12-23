@@ -114,6 +114,12 @@ Old code is readable with `git show <commit>:<path>`, for example
   WirePlumber "smart filter" that plays into the wanted device.
 - **Guard:** unit tests in `routing.rs`.
 
+### A11. Linux: a mute could flip back for a moment
+- **Cause:** a device report requested just before a volume change could arrive after the change was
+  confirmed, and overwrote it with the old value.
+- **Fix:** `ControlState::changes`: a report requested before the latest change doesn't touch volume.
+- **Guard:** `os_volume_round_trips_and_does_not_change_capture` (failed every time in CI before).
+
 ## Bugs fixed: app window and build
 
 ### U1. The title bar was not coloured at startup
@@ -203,6 +209,9 @@ Old code is readable with `git show <commit>:<path>`, for example
 Confirmed:
 
 - No macOS audio backend.
+- On classic PulseAudio (not PipeWire), a volume or mute done in software also changes what can be
+  captured, so the mirrors follow the source (`Backend::capture_ignores_volume`). Undoing it with
+  gain would bring up noise, and can't undo a mute.
 - The exe is unsigned, so SmartScreen warns people.
 - The exe has no version information in its file properties.
 
@@ -212,6 +221,8 @@ Confirmed:
   from before then no longer match. Never add AI attribution to commits or pull requests.
 - **A release must attach a file named exactly `unison-audio.exe`.** The website and README link to
   `releases/latest/download/unison-audio.exe`.
+- **Virtual PulseAudio outputs (`module-null-sink`) play about 2 s late at first** and look too slow
+  in `--diag` until then. Keep a low-latency `parec` running on them when measuring.
 - **`examples/screenshot.rs` shows one device as unplugged** on purpose. Use `--healthy` for
   marketing images.
 - **The website's lane demo and app screenshots use made-up devices.**
