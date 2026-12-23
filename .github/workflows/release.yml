@@ -46,7 +46,7 @@ jobs:
         with:
           path: dist
           merge-multiple: true
-      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends apt-utils gpg gpgv
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends apt-utils gpg gpg-agent gpgv
       - run: packaging/sign-release.sh
         env:
           UPDATE_KEY: ${{ secrets.UPDATE_KEY }}

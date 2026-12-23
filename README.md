@@ -4,7 +4,7 @@ Play your computer's sound on **several outputs at the same time**: wired earpho
 Bluetooth earbuds, speakers, a TV over HDMI. Watch a movie with friends, each on their
 own earphones.
 
-A single small program for Windows and Linux (about 12 MB, about 40 MB of RAM).
+A single small program for Windows and Linux (an 8 to 12 MB download, about 45 MB of RAM).
 
 ## What it does
 
